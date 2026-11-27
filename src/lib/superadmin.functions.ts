@@ -226,7 +226,7 @@ export const decidePayout = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((d: { id: string; decision: "approved" | "rejected"; notes?: string }) => d)
   .handler(async ({ context, data }) => {
-    if (!(await isStaffUser(context.supabase, context.userId))) throw new Error("Forbidden");
+    if (!(await isSuperadminUser(context.supabase, context.userId))) throw new Error("Forbidden");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     // Pending-only guard: without it a completed payout can be re-decided,
     // double-processing money movement downstream.
