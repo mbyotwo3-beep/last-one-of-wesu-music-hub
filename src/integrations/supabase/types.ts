@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.15"
+    PostgrestVersion: "14.18"
   }
   public: {
     Tables: {
@@ -577,7 +577,7 @@ export type Database = {
           provider_token: string | null
           status: string
           updated_at: string
-          user_id: string
+          user_id: string | null
         }
         Insert: {
           amount: number
@@ -593,7 +593,7 @@ export type Database = {
           provider_token?: string | null
           status?: string
           updated_at?: string
-          user_id: string
+          user_id?: string | null
         }
         Update: {
           amount?: number
@@ -609,7 +609,7 @@ export type Database = {
           provider_token?: string | null
           status?: string
           updated_at?: string
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -1295,6 +1295,823 @@ export type Database = {
         }
         Relationships: []
       }
+      tkt_checkins: {
+        Row: {
+          created_at: string
+          event_id: string | null
+          id: string
+          method: string
+          result: string
+          scanned_by: string | null
+          ticket_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          event_id?: string | null
+          id?: string
+          method?: string
+          result: string
+          scanned_by?: string | null
+          ticket_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          event_id?: string | null
+          id?: string
+          method?: string
+          result?: string
+          scanned_by?: string | null
+          ticket_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tkt_checkins_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "tkt_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tkt_checkins_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tkt_gate_tickets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tkt_checkins_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tkt_tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tkt_email_log: {
+        Row: {
+          created_at: string
+          error: string | null
+          event_id: string
+          id: string
+          kind: string
+          order_id: string
+          provider_id: string | null
+          sent_at: string | null
+          status: string
+          to_email: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          error?: string | null
+          event_id: string
+          id?: string
+          kind: string
+          order_id: string
+          provider_id?: string | null
+          sent_at?: string | null
+          status?: string
+          to_email: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          error?: string | null
+          event_id?: string
+          id?: string
+          kind?: string
+          order_id?: string
+          provider_id?: string | null
+          sent_at?: string | null
+          status?: string
+          to_email?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tkt_email_log_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "tkt_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tkt_email_log_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "tkt_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tkt_event_door_staff: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          event_id: string
+          id: string
+          label: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          event_id: string
+          id?: string
+          label?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          event_id?: string
+          id?: string
+          label?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tkt_event_door_staff_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "tkt_events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tkt_event_reminders: {
+        Row: {
+          event_id: string
+          sent_at: string
+        }
+        Insert: {
+          event_id: string
+          sent_at?: string
+        }
+        Update: {
+          event_id?: string
+          sent_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tkt_event_reminders_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: true
+            referencedRelation: "tkt_events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tkt_event_views: {
+        Row: {
+          day: string
+          event_id: string
+          views: number
+        }
+        Insert: {
+          day: string
+          event_id: string
+          views?: number
+        }
+        Update: {
+          day?: string
+          event_id?: string
+          views?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tkt_event_views_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "tkt_events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tkt_events: {
+        Row: {
+          cover_image_url: string | null
+          created_at: string
+          currency: string
+          description: string | null
+          ends_at: string | null
+          id: string
+          is_listed: boolean
+          organizer_id: string
+          reminders_enabled: boolean
+          sale_ends_at: string | null
+          sale_starts_at: string | null
+          slug: string
+          starts_at: string
+          status: string
+          ticket_design: Json | null
+          title: string
+          updated_at: string
+          venue_address: string | null
+          venue_name: string | null
+        }
+        Insert: {
+          cover_image_url?: string | null
+          created_at?: string
+          currency?: string
+          description?: string | null
+          ends_at?: string | null
+          id?: string
+          is_listed?: boolean
+          organizer_id: string
+          reminders_enabled?: boolean
+          sale_ends_at?: string | null
+          sale_starts_at?: string | null
+          slug: string
+          starts_at: string
+          status?: string
+          ticket_design?: Json | null
+          title: string
+          updated_at?: string
+          venue_address?: string | null
+          venue_name?: string | null
+        }
+        Update: {
+          cover_image_url?: string | null
+          created_at?: string
+          currency?: string
+          description?: string | null
+          ends_at?: string | null
+          id?: string
+          is_listed?: boolean
+          organizer_id?: string
+          reminders_enabled?: boolean
+          sale_ends_at?: string | null
+          sale_starts_at?: string | null
+          slug?: string
+          starts_at?: string
+          status?: string
+          ticket_design?: Json | null
+          title?: string
+          updated_at?: string
+          venue_address?: string | null
+          venue_name?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tkt_events_organizer_id_fkey"
+            columns: ["organizer_id"]
+            isOneToOne: false
+            referencedRelation: "tkt_organizers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tkt_order_items: {
+        Row: {
+          created_at: string
+          id: string
+          order_id: string
+          quantity: number
+          ticket_type_id: string
+          unit_price: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          order_id: string
+          quantity: number
+          ticket_type_id: string
+          unit_price: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          order_id?: string
+          quantity?: number
+          ticket_type_id?: string
+          unit_price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tkt_order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "tkt_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tkt_order_items_ticket_type_id_fkey"
+            columns: ["ticket_type_id"]
+            isOneToOne: false
+            referencedRelation: "tkt_ticket_types"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tkt_orders: {
+        Row: {
+          access_token: string | null
+          buyer_email: string | null
+          buyer_id: string | null
+          buyer_name: string | null
+          cancelled_at: string | null
+          confirmed_at: string | null
+          created_at: string
+          currency: string
+          discount_amount: number
+          event_id: string
+          hold_expires_at: string | null
+          id: string
+          organizer_amount: number
+          payment_method: string | null
+          payment_transaction_id: string | null
+          platform_fee: number
+          platform_fee_percent: number
+          promo_code: string | null
+          refund_note: string | null
+          refunded_at: string | null
+          status: string
+          total_amount: number
+          updated_at: string
+        }
+        Insert: {
+          access_token?: string | null
+          buyer_email?: string | null
+          buyer_id?: string | null
+          buyer_name?: string | null
+          cancelled_at?: string | null
+          confirmed_at?: string | null
+          created_at?: string
+          currency?: string
+          discount_amount?: number
+          event_id: string
+          hold_expires_at?: string | null
+          id?: string
+          organizer_amount?: number
+          payment_method?: string | null
+          payment_transaction_id?: string | null
+          platform_fee?: number
+          platform_fee_percent?: number
+          promo_code?: string | null
+          refund_note?: string | null
+          refunded_at?: string | null
+          status?: string
+          total_amount: number
+          updated_at?: string
+        }
+        Update: {
+          access_token?: string | null
+          buyer_email?: string | null
+          buyer_id?: string | null
+          buyer_name?: string | null
+          cancelled_at?: string | null
+          confirmed_at?: string | null
+          created_at?: string
+          currency?: string
+          discount_amount?: number
+          event_id?: string
+          hold_expires_at?: string | null
+          id?: string
+          organizer_amount?: number
+          payment_method?: string | null
+          payment_transaction_id?: string | null
+          platform_fee?: number
+          platform_fee_percent?: number
+          promo_code?: string | null
+          refund_note?: string | null
+          refunded_at?: string | null
+          status?: string
+          total_amount?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tkt_orders_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "tkt_events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tkt_organizer_follows: {
+        Row: {
+          created_at: string
+          id: string
+          organizer_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          organizer_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          organizer_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tkt_organizer_follows_organizer_id_fkey"
+            columns: ["organizer_id"]
+            isOneToOne: false
+            referencedRelation: "tkt_organizers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tkt_organizers: {
+        Row: {
+          banner_url: string | null
+          bio: string | null
+          contact_phone: string | null
+          created_at: string
+          display_name: string
+          facebook_handle: string | null
+          fee_percent: number | null
+          id: string
+          instagram_handle: string | null
+          is_active: boolean
+          logo_url: string | null
+          tiktok_handle: string | null
+          twitter_handle: string | null
+          updated_at: string
+          user_id: string
+          website_url: string | null
+        }
+        Insert: {
+          banner_url?: string | null
+          bio?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          display_name: string
+          facebook_handle?: string | null
+          fee_percent?: number | null
+          id?: string
+          instagram_handle?: string | null
+          is_active?: boolean
+          logo_url?: string | null
+          tiktok_handle?: string | null
+          twitter_handle?: string | null
+          updated_at?: string
+          user_id: string
+          website_url?: string | null
+        }
+        Update: {
+          banner_url?: string | null
+          bio?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          display_name?: string
+          facebook_handle?: string | null
+          fee_percent?: number | null
+          id?: string
+          instagram_handle?: string | null
+          is_active?: boolean
+          logo_url?: string | null
+          tiktok_handle?: string | null
+          twitter_handle?: string | null
+          updated_at?: string
+          user_id?: string
+          website_url?: string | null
+        }
+        Relationships: []
+      }
+      tkt_payouts: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string | null
+          currency: string
+          id: string
+          note: string | null
+          organizer_id: string
+          paid_at: string | null
+          reference: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          id?: string
+          note?: string | null
+          organizer_id: string
+          paid_at?: string | null
+          reference?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          id?: string
+          note?: string | null
+          organizer_id?: string
+          paid_at?: string | null
+          reference?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tkt_payouts_organizer_id_fkey"
+            columns: ["organizer_id"]
+            isOneToOne: false
+            referencedRelation: "tkt_organizers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tkt_private_settings: {
+        Row: {
+          key: string
+          updated_at: string
+          value: string
+        }
+        Insert: {
+          key: string
+          updated_at?: string
+          value: string
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          value?: string
+        }
+        Relationships: []
+      }
+      tkt_promo_codes: {
+        Row: {
+          archived_at: string | null
+          code: string
+          created_at: string
+          event_id: string
+          expires_at: string | null
+          id: string
+          max_redemptions: number | null
+          percent_off: number
+          redeemed_count: number
+          updated_at: string
+        }
+        Insert: {
+          archived_at?: string | null
+          code: string
+          created_at?: string
+          event_id: string
+          expires_at?: string | null
+          id?: string
+          max_redemptions?: number | null
+          percent_off: number
+          redeemed_count?: number
+          updated_at?: string
+        }
+        Update: {
+          archived_at?: string | null
+          code?: string
+          created_at?: string
+          event_id?: string
+          expires_at?: string | null
+          id?: string
+          max_redemptions?: number | null
+          percent_off?: number
+          redeemed_count?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tkt_promo_codes_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "tkt_events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tkt_service_charges: {
+        Row: {
+          amount: number
+          applied_at: string | null
+          created_at: string
+          currency: string
+          event_id: string
+          id: string
+          kind: string
+          note: string | null
+          organizer_id: string
+          status: string
+          updated_at: string
+          waived_at: string | null
+        }
+        Insert: {
+          amount: number
+          applied_at?: string | null
+          created_at?: string
+          currency?: string
+          event_id: string
+          id?: string
+          kind?: string
+          note?: string | null
+          organizer_id: string
+          status?: string
+          updated_at?: string
+          waived_at?: string | null
+        }
+        Update: {
+          amount?: number
+          applied_at?: string | null
+          created_at?: string
+          currency?: string
+          event_id?: string
+          id?: string
+          kind?: string
+          note?: string | null
+          organizer_id?: string
+          status?: string
+          updated_at?: string
+          waived_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tkt_service_charges_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "tkt_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tkt_service_charges_organizer_id_fkey"
+            columns: ["organizer_id"]
+            isOneToOne: false
+            referencedRelation: "tkt_organizers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tkt_ticket_types: {
+        Row: {
+          archived_at: string | null
+          created_at: string
+          description: string | null
+          event_id: string
+          hidden: boolean
+          id: string
+          max_per_order: number
+          name: string
+          position: number
+          price: number
+          price_kind: string
+          quantity: number
+          updated_at: string
+        }
+        Insert: {
+          archived_at?: string | null
+          created_at?: string
+          description?: string | null
+          event_id: string
+          hidden?: boolean
+          id?: string
+          max_per_order?: number
+          name: string
+          position?: number
+          price: number
+          price_kind?: string
+          quantity: number
+          updated_at?: string
+        }
+        Update: {
+          archived_at?: string | null
+          created_at?: string
+          description?: string | null
+          event_id?: string
+          hidden?: boolean
+          id?: string
+          max_per_order?: number
+          name?: string
+          position?: number
+          price?: number
+          price_kind?: string
+          quantity?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tkt_ticket_types_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "tkt_events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tkt_tickets: {
+        Row: {
+          attendee_name: string | null
+          buyer_id: string | null
+          checked_in_at: string | null
+          checked_in_by: string | null
+          created_at: string
+          event_id: string
+          id: string
+          order_id: string
+          public_id: string
+          secret_code: string
+          status: string
+          ticket_type_id: string
+        }
+        Insert: {
+          attendee_name?: string | null
+          buyer_id?: string | null
+          checked_in_at?: string | null
+          checked_in_by?: string | null
+          created_at?: string
+          event_id: string
+          id?: string
+          order_id: string
+          public_id: string
+          secret_code: string
+          status?: string
+          ticket_type_id: string
+        }
+        Update: {
+          attendee_name?: string | null
+          buyer_id?: string | null
+          checked_in_at?: string | null
+          checked_in_by?: string | null
+          created_at?: string
+          event_id?: string
+          id?: string
+          order_id?: string
+          public_id?: string
+          secret_code?: string
+          status?: string
+          ticket_type_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tkt_tickets_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "tkt_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tkt_tickets_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "tkt_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tkt_tickets_ticket_type_id_fkey"
+            columns: ["ticket_type_id"]
+            isOneToOne: false
+            referencedRelation: "tkt_ticket_types"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tkt_waitlist: {
+        Row: {
+          created_at: string
+          email: string
+          event_id: string
+          id: string
+          invited_at: string | null
+          status: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          event_id: string
+          id?: string
+          invited_at?: string | null
+          status?: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          event_id?: string
+          id?: string
+          invited_at?: string | null
+          status?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tkt_waitlist_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "tkt_events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           id: string
@@ -1360,6 +2177,27 @@ export type Database = {
           },
         ]
       }
+      tkt_gate_tickets: {
+        Row: {
+          attendee_name: string | null
+          buyer_id: string | null
+          checked_in_at: string | null
+          event_id: string | null
+          id: string | null
+          public_id: string | null
+          status: string | null
+          tier_name: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tkt_tickets_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "tkt_events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       absorbed_royalties_summary: {
@@ -1389,6 +2227,64 @@ export type Database = {
         Returns: undefined
       }
       increment_play_count: { Args: { _song_id: string }; Returns: undefined }
+      tkt_add_door_staff: {
+        Args: { p_email: string; p_event_id: string; p_label?: string }
+        Returns: Json
+      }
+      tkt_cancel_order: { Args: { p_order_id: string }; Returns: undefined }
+      tkt_check_in: {
+        Args: { p_method?: string; p_public_id: string; p_secret_code: string }
+        Returns: Json
+      }
+      tkt_confirm_order: { Args: { p_order_id: string }; Returns: undefined }
+      tkt_create_order: {
+        Args: {
+          p_access_token?: string
+          p_buyer_email?: string
+          p_buyer_name?: string
+          p_event_id: string
+          p_items: Json
+          p_platform_fee_percent?: number
+          p_promo_code?: string
+        }
+        Returns: string
+      }
+      tkt_create_payout: {
+        Args: { p_amount: number; p_note?: string; p_organizer_id: string }
+        Returns: string
+      }
+      tkt_event_is_free: { Args: { p_event_id: string }; Returns: boolean }
+      tkt_is_admin: { Args: never; Returns: boolean }
+      tkt_organizer_balance: {
+        Args: { p_organizer_id: string }
+        Returns: number
+      }
+      tkt_refund_order: {
+        Args: { p_note?: string; p_order_id: string }
+        Returns: undefined
+      }
+      tkt_remove_door_staff: {
+        Args: { p_assignment_id: string }
+        Returns: Json
+      }
+      tkt_send_event_reminders: { Args: never; Returns: undefined }
+      tkt_settle_payout: {
+        Args: { p_payout_id: string; p_reference?: string }
+        Returns: undefined
+      }
+      tkt_staff_check_in: {
+        Args: { p_method?: string; p_ticket_id: string }
+        Returns: Json
+      }
+      tkt_sync_free_event_charge: {
+        Args: { p_event_id: string }
+        Returns: undefined
+      }
+      tkt_tickets_remaining: {
+        Args: { tt: Database["public"]["Tables"]["tkt_ticket_types"]["Row"] }
+        Returns: number
+      }
+      tkt_track_event_view: { Args: { p_event_id: string }; Returns: undefined }
     }
     Enums: {
       app_role: "admin" | "artist" | "user" | "superadmin" | "label"
