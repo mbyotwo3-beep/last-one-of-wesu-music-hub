@@ -59,7 +59,6 @@ import { Route as PlaylistsIndexRouteImport } from './routes/playlists.index'
 import { Route as PlaylistsIdRouteImport } from './routes/playlists.$id'
 import { Route as SongsIdRouteImport } from './routes/songs.$id'
 import { Route as AlbumsIdEditRouteImport } from './routes/albums.$id.edit'
-import { Route as ApiPublicLencoRelayRouteImport } from './routes/api/public/lenco-relay'
 import { Route as ApiPublicLencoWebhookRouteImport } from './routes/api/public/lenco-webhook'
 import { Route as ApiPublicSitemapRouteImport } from './routes/api/public/sitemap'
 
@@ -313,11 +312,6 @@ const AlbumsIdEditRoute = AlbumsIdEditRouteImport.update({
   path: '/edit',
   getParentRoute: () => AlbumsIdRoute,
 } as any)
-const ApiPublicLencoRelayRoute = ApiPublicLencoRelayRouteImport.update({
-  id: '/api/public/lenco-relay',
-  path: '/api/public/lenco-relay',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiPublicLencoWebhookRoute = ApiPublicLencoWebhookRouteImport.update({
   id: '/api/public/lenco-webhook',
   path: '/api/public/lenco-webhook',
@@ -380,7 +374,6 @@ export interface FileRoutesByFullPath {
   '/labels/': typeof LabelsIndexRoute
   '/playlists/': typeof PlaylistsIndexRoute
   '/albums/$id/edit': typeof AlbumsIdEditRoute
-  '/api/public/lenco-relay': typeof ApiPublicLencoRelayRoute
   '/api/public/lenco-webhook': typeof ApiPublicLencoWebhookRoute
   '/api/public/sitemap': typeof ApiPublicSitemapRoute
 }
@@ -433,7 +426,6 @@ export interface FileRoutesByTo {
   '/labels': typeof LabelsIndexRoute
   '/playlists': typeof PlaylistsIndexRoute
   '/albums/$id/edit': typeof AlbumsIdEditRoute
-  '/api/public/lenco-relay': typeof ApiPublicLencoRelayRoute
   '/api/public/lenco-webhook': typeof ApiPublicLencoWebhookRoute
   '/api/public/sitemap': typeof ApiPublicSitemapRoute
 }
@@ -489,7 +481,6 @@ export interface FileRoutesById {
   '/labels/': typeof LabelsIndexRoute
   '/playlists/': typeof PlaylistsIndexRoute
   '/albums/$id/edit': typeof AlbumsIdEditRoute
-  '/api/public/lenco-relay': typeof ApiPublicLencoRelayRoute
   '/api/public/lenco-webhook': typeof ApiPublicLencoWebhookRoute
   '/api/public/sitemap': typeof ApiPublicSitemapRoute
 }
@@ -546,7 +537,6 @@ export interface FileRouteTypes {
     | '/labels/'
     | '/playlists/'
     | '/albums/$id/edit'
-    | '/api/public/lenco-relay'
     | '/api/public/lenco-webhook'
     | '/api/public/sitemap'
   fileRoutesByTo: FileRoutesByTo
@@ -599,7 +589,6 @@ export interface FileRouteTypes {
     | '/labels'
     | '/playlists'
     | '/albums/$id/edit'
-    | '/api/public/lenco-relay'
     | '/api/public/lenco-webhook'
     | '/api/public/sitemap'
   id:
@@ -654,7 +643,6 @@ export interface FileRouteTypes {
     | '/labels/'
     | '/playlists/'
     | '/albums/$id/edit'
-    | '/api/public/lenco-relay'
     | '/api/public/lenco-webhook'
     | '/api/public/sitemap'
   fileRoutesById: FileRoutesById
@@ -703,7 +691,6 @@ export interface RootRouteChildren {
   LabelsSlugRoute: typeof LabelsSlugRoute
   ArtistsIndexRoute: typeof ArtistsIndexRoute
   LabelsIndexRoute: typeof LabelsIndexRoute
-  ApiPublicLencoRelayRoute: typeof ApiPublicLencoRelayRoute
   ApiPublicLencoWebhookRoute: typeof ApiPublicLencoWebhookRoute
   ApiPublicSitemapRoute: typeof ApiPublicSitemapRoute
 }
@@ -1060,13 +1047,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AlbumsIdEditRouteImport
       parentRoute: typeof AlbumsIdRoute
     }
-    '/api/public/lenco-relay': {
-      id: '/api/public/lenco-relay'
-      path: '/api/public/lenco-relay'
-      fullPath: '/api/public/lenco-relay'
-      preLoaderRoute: typeof ApiPublicLencoRelayRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/public/lenco-webhook': {
       id: '/api/public/lenco-webhook'
       path: '/api/public/lenco-webhook'
@@ -1189,7 +1169,6 @@ const rootRouteChildren: RootRouteChildren = {
   LabelsSlugRoute: LabelsSlugRoute,
   ArtistsIndexRoute: ArtistsIndexRoute,
   LabelsIndexRoute: LabelsIndexRoute,
-  ApiPublicLencoRelayRoute: ApiPublicLencoRelayRoute,
   ApiPublicLencoWebhookRoute: ApiPublicLencoWebhookRoute,
   ApiPublicSitemapRoute: ApiPublicSitemapRoute,
 }
