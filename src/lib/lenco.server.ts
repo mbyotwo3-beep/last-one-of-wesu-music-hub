@@ -240,6 +240,63 @@ export function verifyWebhookSignature(rawBody: string, signature: string | null
   });
 }
 
+
+// ---------- Shared webhook routing (one Lenco webhook place) ----------
+
+/**
+ * CEO order 2026-12-13: there is ONE Lenco webhook place — wesuplus.com.
+ * Ticket collections (own Lenco account/dashboard; money never mixes) still
+ * deliver their events there, signed with the TICKETS account token. The
+ * receiving app therefore routes by payment_transactions.item_type BEFORE
+ * signature verification and forwards foreign events untouched (raw body +
+ * original x-lenco-signature); the owning app verifies with its own key and
+ * settles idempotently. Nothing ever settles on an unverified event.
+ * The forward header is loop protection: an already-forwarded event is
+ * never forwarded again.
+ */
+export const WEBHOOK_FORWARD_HEADER = "x-wesu-webhook-forward";
+
+const WEBHOOK_TARGET_HOSTS = new Set([
+  "wesuplus.com",
+  "www.wesuplus.com",
+  "tickets.wesuplus.com",
+]);
+
+export async function forwardLencoWebhook(input: {
+  rawBody: string;
+  signature: string | null;
+  target: string;
+  fetchImpl?: typeof fetch;
+}): Promise<{ ok: boolean; status: number }> {
+  let url: URL;
+  try {
+    url = new URL(input.target);
+  } catch {
+    console.error("[Lenco webhook] forward target is not a valid URL");
+    return { ok: false, status: 0 };
+  }
+  if (url.protocol !== "https:" || !WEBHOOK_TARGET_HOSTS.has(url.hostname)) {
+    console.error("[Lenco webhook] refusing forward to non-Wesu target:", url.hostname);
+    return { ok: false, status: 0 };
+  }
+  try {
+    const res = await (input.fetchImpl ?? fetch)(url.toString(), {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(input.signature ? { "x-lenco-signature": input.signature } : {}),
+        [WEBHOOK_FORWARD_HEADER]: "1",
+      },
+      body: input.rawBody,
+      signal: AbortSignal.timeout(10_000),
+    });
+    return { ok: res.ok, status: res.status };
+  } catch (err) {
+    console.error("[Lenco webhook] forward failed:", err);
+    return { ok: false, status: 0 };
+  }
+}
+
 // ---------- Utilities ----------
 
 /**
