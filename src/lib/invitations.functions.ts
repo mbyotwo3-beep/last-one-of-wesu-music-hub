@@ -346,8 +346,26 @@ export const acceptInvitation = createServerFn({ method: "POST" })
         throw new Error("You must have an approved label to accept label invitations");
       }
 
-      // The artist can now be invited to the label using the existing system
-      // This is a placeholder - the actual flow would need the artist to accept the label invite
+      // Finish the flow: create the label->artist invitation the artist
+      // then accepts/declines in their dashboard (labels.functions
+      // respondToLabelInvite). Idempotent: an existing relationship in
+      // any status is left untouched instead of erroring the accept.
+      const artistId = payload?.invited_by_artist_id;
+      if (!artistId) throw new Error("Invitation is missing the artist reference");
+      const { data: existing } = await supabaseAdmin
+        .from("label_artists")
+        .select("id")
+        .eq("label_id", (label as any).id)
+        .eq("artist_id", artistId)
+        .maybeSingle();
+      if (!existing) {
+        const { error: linkErr } = await supabaseAdmin.from("label_artists").insert({
+          label_id: (label as any).id,
+          artist_id: artistId,
+          status: "invited",
+        } as any);
+        if (linkErr) throw new Error(linkErr.message);
+      }
     }
 
     // Update invitation status

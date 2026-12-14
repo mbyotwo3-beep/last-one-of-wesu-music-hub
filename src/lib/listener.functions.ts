@@ -718,3 +718,39 @@ export const incrementPlayCount = createServerFn({ method: "POST" })
     await supabaseAdmin.rpc("increment_play_count" as any, { _song_id: data.song_id });
     return { ok: true };
   });
+
+/**
+ * Delete the caller's own account (Apple Guideline 5.1.1(v): apps that
+ * support account creation must offer in-app account deletion).
+ * Removes personal rows best-effort, then deletes the auth user, which
+ * cascades profile/role rows. Purchase ledger rows are retained only as
+ * financial records required by law, detached from sign-in.
+ */
+export const deleteOwnAccount = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d: { confirm: string }) => d)
+  .handler(async ({ context, data }) => {
+    if (data.confirm !== "DELETE") throw new Error("Type DELETE to confirm");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const userId = context.userId;
+    // Personal, non-ledger rows. Missing tables/columns must not block
+    // deletion, so each is best-effort.
+    for (const [table, col] of [
+      ["notifications", "user_id"],
+      ["play_history", "user_id"],
+      ["liked_songs", "user_id"],
+      ["saved_albums", "user_id"],
+      ["artist_followers", "user_id"],
+      ["playlists", "user_id"],
+      ["profiles", "user_id"],
+    ] as const) {
+      try {
+        await supabaseAdmin.from(table as any).delete().eq(col, userId);
+      } catch {
+        /* best effort */
+      }
+    }
+    const { error } = await supabaseAdmin.auth.admin.deleteUser(userId);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });

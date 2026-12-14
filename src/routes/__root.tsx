@@ -214,6 +214,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         crossOrigin: "anonymous",
       },
       { rel: "dns-prefetch", href: "https://spoipjjfvhqwnhfrftax.supabase.co" },
+      // Media (covers/audio) is served from R2 — warm DNS+TLS early.
+      { rel: "preconnect", href: "https://231415d20c628abc20c285627e045eb0.r2.cloudflarestorage.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap",

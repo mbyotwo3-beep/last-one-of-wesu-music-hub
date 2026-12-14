@@ -19,7 +19,7 @@ import { RoleGate } from "@/components/RoleGate";
 import { useAuth } from "@/hooks/use-auth";
 import { useUserRoles } from "@/hooks/use-roles";
 import { supabase } from "@/integrations/supabase/client";
-import { updateProfile } from "@/lib/listener.functions";
+import { updateProfile, deleteOwnAccount } from "@/lib/listener.functions";
 import { uploadFileToBucket } from "@/lib/storage";
 import { StorageImage } from "@/components/StorageImage";
 import { signOutEverywhere } from "@/lib/sign-out";
@@ -45,6 +45,7 @@ function Page() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const update = useServerFn(updateProfile);
+  const deleteAccount = useServerFn(deleteOwnAccount);
 
   const [isEditing, setIsEditing] = useState(false);
   const [form, setForm] = useState({ full_name: "", bio: "", avatar_url: "", location: "" });
@@ -381,6 +382,35 @@ function Page() {
           </form>
         </div>
       )}
+
+      <div className="mt-10 rounded-2xl border border-border p-5 space-y-3">
+        <h2 className="font-bold">Privacy &amp; account</h2>
+        <p className="text-sm text-muted-foreground">
+          <Link to="/privacy" className="underline">Privacy Policy</Link>
+          {" · "}
+          <Link to="/terms" className="underline">Terms</Link>
+        </p>
+        <button
+          type="button"
+          className="px-5 py-2.5 rounded-full border border-destructive text-destructive text-sm font-semibold hover:bg-destructive/10"
+          onClick={async () => {
+            const typed = window.prompt(
+              "Delete your account permanently? This removes your profile, library and sign-in. Type DELETE to confirm.",
+            );
+            if (typed !== "DELETE") return;
+            try {
+              await deleteAccount({ data: { confirm: "DELETE" } });
+              await signOutEverywhere(qc).catch(() => false);
+              toast.success("Your account has been deleted");
+              navigate({ to: "/" });
+            } catch (e) {
+              toast.error(`Account deletion failed: ${(e as Error).message}`);
+            }
+          }}
+        >
+          Delete my account
+        </button>
+      </div>
     </div>
   );
 }

@@ -112,12 +112,21 @@ export function StorageImage({ bucket, path, alt, className, loading = "lazy", o
   }
 
   if (!url || failed) {
+    // Graceful cover fallback: the title's initial on a flat surface
+    // reads as intentional catalogue art, not a broken image.
+    const initial = (alt || "").trim().charAt(0).toUpperCase();
     return (
       <div
-        className={`flex items-center justify-center bg-card ${className ?? ""}`}
+        className={`flex items-center justify-center bg-secondary ${className ?? ""}`}
         onClick={onClick}
+        aria-label={alt}
+        role="img"
       >
-        <Music2 className="size-4 text-muted-foreground" />
+        {initial ? (
+          <span className="text-lg font-bold text-muted-foreground select-none">{initial}</span>
+        ) : (
+          <Music2 className="size-4 text-muted-foreground" />
+        )}
       </div>
     );
   }
@@ -129,6 +138,7 @@ export function StorageImage({ bucket, path, alt, className, loading = "lazy", o
       style={fade ? { opacity: painted ? 1 : 0 } : undefined}
       loading={loading}
       decoding="async"
+      fetchPriority={loading === "eager" ? "high" : "auto"}
       onClick={onClick}
       onError={handleError}
       onLoad={handleLoad}

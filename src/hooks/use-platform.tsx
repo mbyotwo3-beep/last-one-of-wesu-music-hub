@@ -38,6 +38,29 @@ export function useIsNative() {
 }
 
 /**
+ * True only inside the iOS Capacitor shell.
+ *
+ * Used for iOS-native polish only (safe areas, status bar, typography).
+ * Purchases via Lenco stay available in-app on every platform.
+ */
+export function isIOSNative(): boolean {
+  try {
+    if (typeof window === "undefined") return false;
+    const w = window as unknown as {
+      Capacitor?: { isNativePlatform?: () => boolean; getPlatform?: () => string };
+    };
+    return !!w.Capacitor?.isNativePlatform?.() && w.Capacitor?.getPlatform?.() === "ios";
+  } catch {
+    return false;
+  }
+}
+
+export function useIsIOSNative(): boolean {
+  const [v] = useState<boolean>(() => isIOSNative());
+  return v;
+}
+
+/**
  * Detects if the user is on a mobile device (browser or native).
  * Uses user agent and screen width detection.
  */
