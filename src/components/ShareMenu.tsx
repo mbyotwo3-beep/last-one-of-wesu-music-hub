@@ -12,6 +12,8 @@ import {
   Copy,
   Check,
   X,
+  Flag,
+  Ban,
 } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -24,6 +26,8 @@ import { getSongArtists } from "@/lib/music.functions";
 import { friendlyError } from "@/lib/friendly-error";
 import { copyTextToClipboard } from "@/lib/external-url";
 import { supabase } from "@/integrations/supabase/client";
+import { ReportDialog, useMyBlocks } from "@/components/ReportBlock";
+import { toggleBlock } from "@/lib/moderation.functions";
 
 /** How long a post-sign-in "add to playlist" intent stays valid. */
 const PENDING_ADD_TTL_MS = 5 * 60 * 1000;
@@ -64,6 +68,9 @@ export function ShareMenu({
   const [showPlaylistModal, setShowPlaylistModal] = useState(false);
   const [newPlaylistName, setNewPlaylistName] = useState("");
   const [copied, setCopied] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const { blockedArtistIds } = useMyBlocks();
+  const toggleBlockFn = useServerFn(toggleBlock);
   const [menuPosition, setMenuPosition] = useState({ top: 0, left: 0 });
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -619,9 +626,68 @@ export function ShareMenu({
               {copied ? <Check className="size-4 text-primary" /> : <Copy className="size-4" />}
               {copied ? "Link copied" : "Copy link"}
             </button>
+
+            <div className="border-t border-border" />
+
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsOpen(false);
+                if (!user) {
+                  navigate({ to: "/auth" });
+                  return;
+                }
+                setReportOpen(true);
+              }}
+              className="w-full flex items-center gap-3 px-4 py-3 text-sm text-foreground hover:bg-accent transition-colors cursor-pointer text-left"
+            >
+              <Flag className="size-4" />
+              Report {type}
+            </button>
+
+            {artistId && (type === "artist" || type === "song") && (
+              <button
+                onClick={async (e) => {
+                  e.stopPropagation();
+                  setIsOpen(false);
+                  if (!user) {
+                    navigate({ to: "/auth" });
+                    return;
+                  }
+                  try {
+                    const result: any = await toggleBlockFn({ data: { artist_id: artistId } });
+                    if (result?.unavailable) toast.error(result.message);
+                    else {
+                      qc.invalidateQueries({ queryKey: ["my-blocks"] });
+                      toast.success(
+                        result?.blocked
+                          ? `${artistName ?? "Artist"} blocked — their music is hidden from you.`
+                          : `${artistName ?? "Artist"} unblocked.`,
+                      );
+                    }
+                  } catch (err: any) {
+                    toast.error(err?.message ?? "Could not update the block");
+                  }
+                }}
+                className="w-full flex items-center gap-3 px-4 py-3 text-sm text-foreground hover:bg-accent transition-colors cursor-pointer text-left"
+              >
+                <Ban className="size-4" />
+                {blockedArtistIds.has(artistId) ? "Unblock artist" : "Block artist"}
+              </button>
+            )}
           </div>,
           document.body,
         )}
+
+      {(songId || albumId || artistId || playlistId) && (
+        <ReportDialog
+          open={reportOpen}
+          onOpenChange={setReportOpen}
+          targetType={type}
+          targetId={(type === "song" ? songId : type === "album" ? albumId : type === "artist" ? artistId : playlistId)!}
+          targetLabel={songTitle ?? albumTitle ?? artistName ?? playlistName}
+        />
+      )}
 
       {showPlaylistModal &&
         createPortal(

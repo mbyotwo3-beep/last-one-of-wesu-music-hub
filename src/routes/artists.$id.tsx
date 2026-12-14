@@ -25,6 +25,7 @@ import { toast } from "sonner";
 import { DownloadButton } from "@/components/DownloadButton";
 import { SocialLinks } from "@/components/SocialLinks";
 import { ShareMenu } from "@/components/ShareMenu";
+import { ArtistSafetyActions } from "@/components/ReportBlock";
 import { useSavedTrack } from "@/hooks/use-saved-track";
 import { isUuid } from "@/lib/route-params";
 import { TrackCard } from "@/components/discover/TrackCard";
@@ -279,6 +280,7 @@ function ArtistPage() {
               type="artist"
               className="relative z-20"
             />
+            <ArtistSafetyActions artistId={a.id} artistName={a.name} />
             <button
               onClick={handleFollow}
               disabled={follow.isPending}

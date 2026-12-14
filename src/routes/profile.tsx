@@ -23,6 +23,8 @@ import { updateProfile, deleteOwnAccount } from "@/lib/listener.functions";
 import { uploadFileToBucket } from "@/lib/storage";
 import { StorageImage } from "@/components/StorageImage";
 import { signOutEverywhere } from "@/lib/sign-out";
+import { useMyBlocks } from "@/components/ReportBlock";
+import { toggleBlock } from "@/lib/moderation.functions";
 
 export const Route = createFileRoute("/profile")({
   head: () => ({ meta: [{ title: "Profile — Wesu+" }] }),
@@ -383,6 +385,8 @@ function Page() {
         </div>
       )}
 
+      <BlockedAccounts />
+
       <div className="mt-10 rounded-2xl border border-border p-5 space-y-3">
         <h2 className="font-bold">Privacy &amp; account</h2>
         <p className="text-sm text-muted-foreground">
@@ -410,6 +414,48 @@ function Page() {
         >
           Delete my account
         </button>
+      </div>
+    </div>
+  );
+}
+
+
+function BlockedAccounts() {
+  const qc = useQueryClient();
+  const toggleBlockFn = useServerFn(toggleBlock);
+  const { blocks, unavailable } = useMyBlocks();
+  if (unavailable || blocks.length === 0) return null;
+  return (
+    <div className="mt-10 rounded-2xl border border-border p-5 space-y-3">
+      <h2 className="font-bold">Blocked accounts</h2>
+      <p className="text-sm text-muted-foreground">
+        Music from blocked artists is hidden from your search and feeds.
+      </p>
+      <div className="space-y-2">
+        {blocks.map((b: any) => (
+          <div key={b.id} className="flex items-center justify-between gap-3">
+            <span className="text-sm">{b.artist?.name ?? "Blocked user"}</span>
+            <button
+              type="button"
+              className="rounded-lg border border-border px-3 py-1.5 text-sm"
+              onClick={async () => {
+                try {
+                  await toggleBlockFn({
+                    data: b.blocked_artist_id
+                      ? { artist_id: b.blocked_artist_id }
+                      : { user_id: b.blocked_user_id },
+                  });
+                  qc.invalidateQueries({ queryKey: ["my-blocks"] });
+                  toast.success("Unblocked");
+                } catch (e) {
+                  toast.error((e as Error).message);
+                }
+              }}
+            >
+              Unblock
+            </button>
+          </div>
+        ))}
       </div>
     </div>
   );

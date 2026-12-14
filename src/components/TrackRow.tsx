@@ -164,6 +164,7 @@ export function TrackRow({
         songTitle={title}
         coverUrl={coverUrl}
         artistName={artist}
+        artistId={artistId}
         type="song"
       />
 

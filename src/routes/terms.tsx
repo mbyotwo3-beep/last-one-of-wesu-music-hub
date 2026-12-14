@@ -87,6 +87,19 @@ function TermsIndexPage() {
           </Link>
         </div>
 
+        {/* Community standards */}
+        <div className="mt-10 rounded-2xl border border-border bg-card p-6">
+          <h2 className="text-lg font-bold mb-2">Community standards</h2>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            Wesu+ has zero tolerance for objectionable content or abusive users. By using
+            Wesu+ you agree not to upload or share content that is unlawful, infringing,
+            harassing, hateful, or explicit. You can report any song, artist, album, or
+            playlist and block abusive users from inside the app. Reports are reviewed
+            within 24 hours; content that breaks these rules is removed and abusive
+            accounts are banned.
+          </p>
+        </div>
+
         {/* Note */}
         <p className="mt-10 text-center text-xs text-muted-foreground/60">
           Questions? Reach out to our{" "}

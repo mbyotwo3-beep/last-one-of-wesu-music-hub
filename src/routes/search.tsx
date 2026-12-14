@@ -12,6 +12,7 @@ import { DownloadButton } from "@/components/DownloadButton";
 import { ShareMenu } from "@/components/ShareMenu";
 import { friendlyError } from "@/lib/friendly-error";
 import { RouteError as SharedRouteError } from "@/components/RouteError";
+import { useMyBlocks } from "@/components/ReportBlock";
 
 const searchSchema = z.object({
   q: z.string().optional().default(""),
@@ -76,9 +77,13 @@ function SearchPage() {
     { id: "albums", label: "Albums" },
   ];
 
-  const songs = asArrayLenient(data?.songs, "search:songs") as any[];
-  const artists = asArrayLenient(data?.artists, "search:artists") as any[];
-  const albums = asArrayLenient(data?.albums, "search:albums") as any[];
+  const { blockedArtistIds } = useMyBlocks();
+  const notBlocked = (row: any) => !blockedArtistIds.has(row?.artist?.id ?? row?.artist_id);
+  const songs = (asArrayLenient(data?.songs, "search:songs") as any[]).filter(notBlocked);
+  const artists = (asArrayLenient(data?.artists, "search:artists") as any[]).filter(
+    (a) => !blockedArtistIds.has(a?.id),
+  );
+  const albums = (asArrayLenient(data?.albums, "search:albums") as any[]).filter(notBlocked);
 
   // How many results the ACTIVE tab can show. The old check summed all three
   // lists, so switching to a tab with no matches (e.g. Artists when the query

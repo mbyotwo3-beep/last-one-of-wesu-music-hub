@@ -80,6 +80,7 @@ import { HeroCarouselBuilder } from "@/components/HeroCarouselBuilder";
 import { AnalyticsSection } from "@/components/AnalyticsSection";
 import { MediaGallery } from "@/components/MediaGallery";
 import { AdminFinancials } from "@/components/AdminFinancials";
+import { AdminReports } from "@/components/AdminReports";
 import { getArtistFinancialsById } from "@/lib/financials.functions";
 
 export const Route = createFileRoute("/admin")({
@@ -109,6 +110,7 @@ type Tab =
   | "payments"
   | "financials"
   | "support"
+  | "reports"
   | "carousels"
   | "hero-carousel"
   | "media-gallery"
@@ -174,6 +176,7 @@ function AdminPage() {
       label: "Support",
       badge: openSupportQ.data?.filter((m: any) => m.status === "open").length || undefined,
     },
+    { id: "reports", label: "Reports" },
     { id: "carousels", label: "Carousels" },
     { id: "hero-carousel", label: "Hero Carousel" },
     { id: "media-gallery", label: "Media Gallery" },
@@ -230,6 +233,7 @@ function AdminPage() {
         {tab === "payments" && <PaymentsMod />}
         {tab === "financials" && <AdminFinancials />}
         {tab === "support" && <SupportMod />}
+        {tab === "reports" && <AdminReports />}
         {tab === "carousels" && <CarouselBuilder />}
         {tab === "hero-carousel" && <HeroCarouselBuilder />}
         {tab === "media-gallery" && <MediaGallery />}
