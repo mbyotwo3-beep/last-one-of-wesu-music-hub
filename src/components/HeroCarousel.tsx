@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { resolveImageUrl, peekImageUrl, invalidateImageUrl } from "@/lib/storage-url";
 import { useIsNative, useIsMobile } from "@/hooks/use-platform";
 import { sameOriginAppPath } from "@/lib/external-url";
+import { currentConnection, shouldAutoRotateHero } from "@/lib/network-conditions";
 import { toast } from "sonner";
 
 export interface HeroSlide {
@@ -117,8 +118,27 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
   const [imageRatios, setImageRatios] = useState<Map<string, number>>(new Map());
   const ratioProbedRef = useRef<Map<string, string>>(new Map());
 
-  // Only auto-rotate if there are 2 or more slides
-  const shouldAutoRotate = slides.length >= 2;
+  // Auto-rotate only with 2+ slides, and never against reduced-motion or
+  // a data-saver/2G link (rotation pulls a new banner every 5s). Evaluated
+  // per render; the timer effect below keys off this boolean.
+  const canRotate = slides.length >= 2;
+  // Decorative motion/bytes gate, shared by rotation and video autoplay.
+  const motionAndDataOk = shouldAutoRotateHero({
+    slideCount: 2,
+    paused: false,
+    prefersReducedMotion:
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    connection: currentConnection(),
+  });
+  const shouldAutoRotate = shouldAutoRotateHero({
+    slideCount: slides.length,
+    paused: isPaused,
+    prefersReducedMotion:
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    connection: currentConnection(),
+  });
 
   const nextSlide = () => {
     setCurrentIndex((prev) => (prev + 1) % slides.length);
@@ -296,11 +316,12 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
         return (
           <div
             key={slide.id}
+            aria-hidden={!isCurrent}
             className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${
               isCurrent ? "opacity-100 z-0" : "opacity-0 -z-10 pointer-events-none"
             }`}
           >
-            {slide.videoUrl && isCurrent ? (
+            {slide.videoUrl && isCurrent && motionAndDataOk ? (
               <div className="relative w-full h-full">
                 <iframe
                   src={slide.videoUrl}
@@ -390,7 +411,7 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
   );
 
   const renderPauseButton = () =>
-    shouldAutoRotate ? (
+    canRotate ? (
       <button
         onClick={togglePause}
         className="absolute top-4 right-4 w-10 h-10 rounded-full bg-black/50 backdrop-blur-md border border-white/20 items-center justify-center text-white hover:bg-black/70 transition-colors"
@@ -402,7 +423,7 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
     ) : null;
 
   const renderProgress = () =>
-    shouldAutoRotate ? (
+    canRotate && !isPaused ? (
       <div className="absolute bottom-0 left-0 right-0 h-1 bg-white/20">
         <div
           className="h-full bg-primary transition-all duration-100 ease-linear"
