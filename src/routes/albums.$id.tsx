@@ -68,12 +68,24 @@ export const Route = createFileRoute("/albums/$id")({
       throw err;
     }
   },
-  head: ({ loaderData }) => ({
+  head: ({ loaderData, params }) => ({
     meta: [
       { title: `${loaderData?.album?.title ?? "Album"} — Wesu+` },
       {
         name: "description",
         content: `Listen to ${loaderData?.album?.title ?? "this album"} on Wesu+.`,
+      },
+      { property: "og:type", content: "music.album" },
+      { property: "og:title", content: `${loaderData?.album?.title ?? "Album"} — Wesu+` },
+      {
+        property: "og:url",
+        content: `https://www.wesuplus.com/albums/${encodeURIComponent(params.id)}`,
+      },
+    ],
+    links: [
+      {
+        rel: "canonical",
+        href: `https://www.wesuplus.com/albums/${encodeURIComponent(params.id)}`,
       },
     ],
   }),

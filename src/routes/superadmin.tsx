@@ -43,7 +43,7 @@ import {
 import { AdminFinancials } from "@/components/AdminFinancials";
 
 export const Route = createFileRoute("/superadmin")({
-  head: () => ({ meta: [{ title: "Superadmin — Wesu+" }] }),
+  head: () => ({ meta: [{ title: "Superadmin — Wesu+" }, { name: "robots", content: "noindex, nofollow" }] }),
   component: () => (
     <RoleGate require="superadmin">
       <SuperadminRoute />

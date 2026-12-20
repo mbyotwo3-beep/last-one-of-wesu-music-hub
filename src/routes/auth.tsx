@@ -25,6 +25,7 @@ export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
       { title: "Sign In — Wesu+" },
+      { name: "robots", content: "noindex, nofollow" },
       { name: "description", content: "Sign in or create an account on Wesu+ Music Streaming." },
     ],
   }),

@@ -24,6 +24,7 @@ export const Route = createFileRoute("/reset-password")({
   head: () => ({
     meta: [
       { title: "Set a new password — Wesu+" },
+      { name: "robots", content: "noindex, nofollow" },
       { name: "description", content: "Choose a new password for your Wesu+ account." },
     ],
   }),

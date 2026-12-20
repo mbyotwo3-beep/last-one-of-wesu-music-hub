@@ -55,7 +55,7 @@ export const Route = createFileRoute("/")({
           "Stream the best Zambian and African music. Buy songs and albums with Mobile Money.",
       },
     ],
-    links: [{ rel: "canonical", href: "/" }],
+    links: [{ rel: "canonical", href: "https://www.wesuplus.com/" }],
   }),
   loader: async ({ context }) => {
     // Awaited, and the results are RETURNED so TanStack Start serializes them

@@ -25,6 +25,7 @@ export const Route = createFileRoute("/downloads")({
   head: () => ({
     meta: [
       { title: "Downloaded — Wesu+" },
+      { name: "robots", content: "noindex, nofollow" },
       {
         name: "description",
         content: "Songs saved on this device. They play here with no internet.",

@@ -29,7 +29,7 @@ import { getWithdrawalConfig } from "@/lib/pricing.functions";
 import { friendlyError } from "@/lib/friendly-error";
 
 export const Route = createFileRoute("/label-dashboard")({
-  head: () => ({ meta: [{ title: "Label Dashboard — Wesu+" }] }),
+  head: () => ({ meta: [{ title: "Label Dashboard — Wesu+" }, { name: "robots", content: "noindex, nofollow" }] }),
   component: () => (
     // "label", not "user": any signed-in user was loading this and landing
     // on the empty "no label" state instead of a clear "not a label" message.

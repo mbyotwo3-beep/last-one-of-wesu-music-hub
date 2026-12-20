@@ -84,7 +84,7 @@ import { AdminReports } from "@/components/AdminReports";
 import { getArtistFinancialsById } from "@/lib/financials.functions";
 
 export const Route = createFileRoute("/admin")({
-  head: () => ({ meta: [{ title: "Admin Panel — Wesu+" }] }),
+  head: () => ({ meta: [{ title: "Admin Panel — Wesu+" }, { name: "robots", content: "noindex, nofollow" }] }),
   component: () => (
     <RoleGate require="admin">
       <AdminRoute />
