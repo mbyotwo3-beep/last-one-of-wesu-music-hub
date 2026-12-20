@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Everything the shell talks to is https (wesuplus.com, Supabase, R2, Lenco),
+  so cleartext is denied outright rather than left to the targetSdk default.
+  No certificate pinning: the site is behind a CDN whose certificates rotate,
+  and a stale pin would brick every installed app until an update shipped —
+  the WebView already fails closed on SSL errors (MainActivity cancels).
+  System trust anchors only; no user-installed CA can intercept the session.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

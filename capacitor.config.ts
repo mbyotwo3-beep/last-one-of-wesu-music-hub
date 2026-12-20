@@ -36,16 +36,12 @@ const config: CapacitorConfig = {
     NativeAudio: {
       hls: false,
     },
-    SplashScreen: {
-      launchShowDuration: 1500,
-      launchAutoHide: true,
-      backgroundColor: "#fbf7ee",
-      androidSplashResourceName: "splash",
-      androidScaleType: "CENTER_CROP",
-      showSpinner: false,
-      splashFullScreen: true,
-      splashImmersive: false,
-    },
+    // No SplashScreen block: @capacitor/splash-screen is not installed, so
+    // the config was inert. The splash is native — Android
+    // Theme.SplashScreen (styles.xml + splash.xml), iOS LaunchScreen
+    // storyboard — and hides on first frame. If the plugin is ever
+    // installed, re-add its config then; do not carry dead config that
+    // looks like it controls the splash when it does not.
     StatusBar: {
       backgroundColor: "#fbf7ee",
       style: "LIGHT",

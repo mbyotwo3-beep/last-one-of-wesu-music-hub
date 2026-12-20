@@ -24,7 +24,7 @@ say() { printf '\n=== %s ===\n' "$1"; }
 
 say "checking the toolchain"
 if ! command -v java >/dev/null 2>&1; then
-  echo "java not found. Install a JDK 17+, or set JAVA_HOME." >&2
+  echo "java not found. Install a JDK 21 (Capacitor 8 compiles at Java 21), or set JAVA_HOME." >&2
   exit 1
 fi
 echo "  java $(java -version 2>&1 | head -1)"

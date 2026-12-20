@@ -80,6 +80,46 @@ if (abi && /abiFilters/.test(abi)) {
   }
 }
 
+// Local Capacitor plugins must register BEFORE super.onCreate: BridgeActivity
+// creates the Bridge and instantiates every plugin inside super.onCreate, so a
+// registerPlugin call after it appends to a builder list nobody reads again and
+// the plugin silently never exists in JS. That shipped through v44 — the
+// WesuPlayback foreground-service hold, first-play notification ask and battery
+// nudge were all no-ops, swallowed by JS best-effort catches. Mechanical check
+// so it cannot regress unnoticed.
+const mainActivity = read("android/app/src/main/java/com/wesu/music/MainActivity.java");
+if (mainActivity) {
+  const registerAt = mainActivity.indexOf("registerPlugin(");
+  const superAt = mainActivity.indexOf("super.onCreate(");
+  if (registerAt === -1) {
+    problems.push("android: MainActivity registers no local plugin — WesuPlayback bridge is gone");
+  } else if (superAt !== -1 && registerAt > superAt) {
+    problems.push(
+      "android: registerPlugin runs AFTER super.onCreate — the plugin will never exist in JS\n" +
+        "        (move it before super.onCreate; see the v44 WesuPlayback outage)",
+    );
+  } else {
+    notes.push("android  local plugin registers before super.onCreate");
+  }
+}
+
+// The manifest pins two defaults that must not drift back: no cloud/D2D backup
+// of the session + encrypted offline vault, and no cleartext traffic.
+const manifest = read("android/app/src/main/AndroidManifest.xml");
+if (manifest) {
+  if (!/android:allowBackup="false"/.test(manifest)) {
+    problems.push(
+      "android: allowBackup is not false — session tokens and the offline vault would enter cloud/D2D backup",
+    );
+  }
+  if (!/android:usesCleartextTraffic="false"/.test(manifest)) {
+    problems.push("android: usesCleartextTraffic is not explicitly false");
+  }
+  if (/allowBackup="false"/.test(manifest) && /usesCleartextTraffic="false"/.test(manifest)) {
+    notes.push("android  allowBackup off, cleartext denied");
+  }
+}
+
 // ---------------------------------------------------------------- iOS
 const info = read("ios/App/App/Info.plist");
 if (info) {
@@ -202,13 +242,19 @@ if (existsSync(APK_PUB)) {
       notes.push(`sideload APK ${(a.length / 1048576).toFixed(1)} MB, matches the Gradle output`);
     }
   }
-  // VersionName is 0.0.1 on every build, so it cannot identify which one this
-  // is. versionCode can, and it is what makes one build an upgrade of another.
+  // This reads the GRADLE versionCode, not the APK's — there is no aapt on
+  // every machine this gate runs on, so it cannot prove the published APK
+  // was built from the current source. Wording matters: after a versionCode
+  // bump the sideload APK is stale until the next signed build is copied
+  // over it, and a note claiming "published APK is versionCode N" would hide
+  // exactly that.
   const vc = read("android/app/build.gradle")?.match(/versionCode\s+(\d+)/)?.[1];
   if (!vc) {
     problems.push("android: cannot read versionCode, so the published APK cannot be identified");
   } else {
-    notes.push(`published APK is versionCode ${vc}`);
+    notes.push(
+      `gradle versionCode ${vc} — public/wesuplus.apk only matches after a signed rebuild is copied over it`,
+    );
   }
 }
 

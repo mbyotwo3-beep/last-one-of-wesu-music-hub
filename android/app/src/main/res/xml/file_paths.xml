@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Narrowed from the Capacitor template's external-path "." (the whole of
+  external storage). Nothing shares files out of the app today — staged
+  offline audio is handed to the native player as a cache file:// URI, and
+  sharing is link-only — so the provider only needs the app's own cache and
+  files dirs. The provider is not exported; this just bounds what a granted
+  URI could ever point at.
+-->
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
-    <external-path name="my_images" path="." />
     <cache-path name="my_cache_images" path="." />
+    <files-path name="my_files" path="." />
 </paths>
