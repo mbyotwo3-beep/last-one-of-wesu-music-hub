@@ -26,13 +26,20 @@ export function HorizontalShelf({
           <Link
             to={showAllLink}
             {...(showAllSearch ? { search: showAllSearch as any } : {})}
-            className="text-sm text-primary hover:text-primary/80 font-medium transition-colors"
+            className="inline-flex min-h-11 items-center px-2 text-sm text-primary hover:text-primary/80 font-medium transition-colors"
           >
             See All
           </Link>
         )}
       </div>
-      <div className="flex gap-4 overflow-x-auto pb-4 px-2 scrollbar-hide">{children}</div>
+      <div
+        className="flex gap-4 overflow-x-auto pb-4 px-2 scrollbar-hide"
+        tabIndex={0}
+        role="region"
+        aria-label={`${title} — scroll horizontally for more`}
+      >
+        {children}
+      </div>
     </div>
   );
 }
