@@ -35,7 +35,7 @@ const clauses = [
     number: 1,
     title: "Information We Collect",
     content:
-      "Account details you provide (name, email, password), your music activity (plays, likes, playlists, purchases, downloads), artist and label profile content you publish, and support messages you send us.",
+      "Account details you provide (name, email, password, and phone number for mobile-money checkout), artist payout destination details, your music activity (plays, likes, playlists, purchases, downloads), artist and label profile content you publish, and support messages you send us.",
   },
   {
     id: "payments",
@@ -75,7 +75,7 @@ const clauses = [
     number: 6,
     title: "How We Share Information",
     content:
-      "We do not sell your personal information. Data is shared only as needed to run the service: payment processing (Lenco), hosting and infrastructure providers, public artist/label profile content you choose to publish, and where required by law.",
+      "We do not sell your personal information. Data is shared only as needed to run the service: payment processing (Lenco), hosting, database and media-storage infrastructure providers, public artist/label profile content you choose to publish, and where required by law.",
   },
   {
     id: "retention",
@@ -83,7 +83,7 @@ const clauses = [
     number: 7,
     title: "Data Retention & Your Rights",
     content:
-      "We keep your account data while your account is active. You may request a copy, correction, or deletion of your personal data at any time via the Contact page — deletion removes your account, library, and purchases record.",
+      "We keep your account data while your account is active. You may request a copy, correction, or deletion of your personal data at any time via the Delete Account page (/delete-account) or in Profile. Deletion removes your account and library; transaction, tax and fraud-prevention records may be retained only where law or payment reconciliation requires.",
   },
   {
     id: "children",
