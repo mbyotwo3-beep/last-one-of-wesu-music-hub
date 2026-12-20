@@ -133,15 +133,48 @@ async function putShell(request, response) {
  * page's data to land, then fetches three files at a time a beat apart, so it
  * always loses the race it used to win.
  */
+/** Network Information hints, where the browser exposes them to workers. */
+function connectionHints() {
+  try {
+    const c = self.navigator && self.navigator.connection;
+    if (!c) return null;
+    return { saveData: c.saveData === true, effectiveType: c.effectiveType };
+  } catch {
+    return null;
+  }
+}
+
+// One bulk precache per worker lifetime. The navigation handler used to
+// re-run this on EVERY navigation: the file loop was cache-matched, but
+// the manifest itself was re-fetched (no-store) every time, competing
+// with the page on a slow connection. A worker restart (the browser
+// kills idle workers) or a fresh install re-arms it, and the runtime
+// cache-first handler fills in anything a new deploy references in the
+// meantime, so offline coverage does not depend on this running often.
+let precacheDone = false;
+
 async function precacheAllAssets() {
+  if (precacheDone) return;
+  // Data Saver / 2G-class: the full asset set is ~1.8MB of JS. Downloading
+  // every screen (admin, artist studio included) unasked would burn the
+  // listener's bundle; visited screens still runtime-cache below, so the
+  // offline shell keeps working for what they actually use. The bulk
+  // precache resumes by itself on a better connection / next visit.
+  const hints = connectionHints();
+  if (hints && (hints.saveData || hints.effectiveType === "slow-2g" || hints.effectiveType === "2g")) {
+    return;
+  }
   try {
     const res = await fetch("/offline-assets.json", { cache: "no-store" });
     if (!res.ok) return;
     const { files } = await res.json();
     if (!Array.isArray(files)) return;
+    precacheDone = true;
     const cache = await caches.open(ASSET_CACHE);
-    const CHUNK = 3;
-    const GAP_MS = 150;
+    // 3G gets a gentler pace: one file at a time, longer beats.
+    const slow = hints && hints.effectiveType === "3g";
+    const CHUNK = slow ? 1 : 3;
+    const GAP_MS = slow ? 300 : 150;
     for (let i = 0; i < files.length; i += CHUNK) {
       const slice = files.slice(i, i + CHUNK);
       await Promise.allSettled(

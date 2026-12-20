@@ -14,12 +14,57 @@ export function getAudio(): HTMLAudioElement {
       _audio = (window as any).__wesuAudio;
     } else {
       _audio = new Audio();
-      _audio.preload = "auto";
+      _audio.preload = "metadata";
       _audio.crossOrigin = "anonymous";
       (window as any).__wesuAudio = _audio;
     }
   }
   return _audio!;
+}
+
+
+/**
+ * How much audio the browser may fetch before the listener presses play.
+ *
+ * The element used to be created with preload="auto", and the engine
+ * pre-attaches the restored track's URL while PAUSED — so reopening the
+ * app silently downloaded the whole song on mobile data before any tap.
+ * Now: a playing track buffers fully ("auto"); a paused/restored one
+ * fetches metadata only, and on Data Saver or a 2G-class connection it
+ * fetches nothing until play is pressed. Pressing play upgrades the
+ * element to "auto" (see PlayerBar), so playback itself is unchanged.
+ */
+export interface ConnectionHints {
+  saveData?: boolean;
+  effectiveType?: string;
+}
+
+export function preloadModeFor(
+  playing: boolean,
+  hints: ConnectionHints | null | undefined,
+): "auto" | "metadata" | "none" {
+  if (playing) return "auto";
+  if (hints?.saveData) return "none";
+  const t = hints?.effectiveType;
+  if (t === "slow-2g" || t === "2g") return "none";
+  return "metadata";
+}
+
+/** Live Network Information hints where the browser exposes them. */
+export function connectionHints(): ConnectionHints | null {
+  if (typeof navigator === "undefined") return null;
+  const c = (
+    navigator as unknown as {
+      connection?: { saveData?: boolean; effectiveType?: string };
+    }
+  ).connection;
+  if (!c) return null;
+  return { saveData: c.saveData === true, effectiveType: c.effectiveType };
+}
+
+/** True when speculative downloads should not happen at all. */
+export function isMeteredSlowConnection(hints: ConnectionHints | null | undefined): boolean {
+  return preloadModeFor(false, hints) === "none";
 }
 
 /**
