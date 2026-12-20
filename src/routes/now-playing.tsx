@@ -13,6 +13,7 @@ export const Route = createFileRoute("/now-playing")({
   head: () => ({
     meta: [
       { title: "Now Playing — Wesu+" },
+      { name: "robots", content: "noindex, nofollow" },
       {
         name: "description",
         content: "See what's playing now, control playback and jump to the artist or album.",

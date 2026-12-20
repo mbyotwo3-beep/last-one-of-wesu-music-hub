@@ -20,6 +20,8 @@ const STATIC_PATHS = [
   "/become-artist",
   "/apply-label",
   "/podcast",
+  "/get-app",
+  "/mood",
 ];
 
 async function origin() {
@@ -41,7 +43,9 @@ export const Route = createFileRoute("/api/public/sitemap")({
     handlers: {
       GET: async () => {
         const base = await origin();
-        const urls = STATIC_PATHS.map((p) => `  <url><loc>${base}${p}</loc></url>`).join("\n");
+        const esc = (s: string) =>
+          s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        const urls = STATIC_PATHS.map((p) => `  <url><loc>${esc(base + p)}</loc></url>`).join("\n");
         const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
         return new Response(xml, {
           headers: {

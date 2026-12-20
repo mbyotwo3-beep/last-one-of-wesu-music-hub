@@ -1,5 +1,7 @@
 User-agent: *
 Allow: /
+Allow: /api/public/sitemap
+Disallow: /api/
 Disallow: /admin
 Disallow: /superadmin
 Disallow: /dashboard
@@ -10,5 +12,10 @@ Disallow: /notifications
 Disallow: /artist-dashboard
 Disallow: /label-dashboard
 Disallow: /artist-studio
+Disallow: /artist-profile-edit
+Disallow: /downloads
+Disallow: /liked-songs
+Disallow: /queue
+Disallow: /now-playing
 
 Sitemap: https://www.wesuplus.com/api/public/sitemap

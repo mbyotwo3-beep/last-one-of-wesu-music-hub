@@ -62,7 +62,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { getPricingConfig, DEFAULT_PRICING, getWithdrawalConfig } from "@/lib/pricing.functions";
 
 export const Route = createFileRoute("/artist-studio")({
-  head: () => ({ meta: [{ title: "Artist Studio — Wesu+" }] }),
+  head: () => ({ meta: [{ title: "Artist Studio — Wesu+" }, { name: "robots", content: "noindex, nofollow" }] }),
   component: () => (
     <RoleGate require="artist">
       <ArtistStudioRoute />

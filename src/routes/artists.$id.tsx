@@ -46,12 +46,24 @@ export const Route = createFileRoute("/artists/$id")({
     if (!data.artist) throw notFound();
     return data;
   },
-  head: ({ loaderData }) => ({
+  head: ({ loaderData, params }) => ({
     meta: [
       { title: `${loaderData?.artist?.name ?? "Artist"} — Wesu+` },
       {
         name: "description",
         content: loaderData?.artist?.bio?.slice(0, 160) ?? "Artist profile on Wesu+",
+      },
+      { property: "og:type", content: "profile" },
+      { property: "og:title", content: `${loaderData?.artist?.name ?? "Artist"} — Wesu+` },
+      {
+        property: "og:url",
+        content: `https://www.wesuplus.com/artists/${encodeURIComponent(params.id)}`,
+      },
+    ],
+    links: [
+      {
+        rel: "canonical",
+        href: `https://www.wesuplus.com/artists/${encodeURIComponent(params.id)}`,
       },
     ],
   }),

@@ -27,7 +27,7 @@ import { useMyBlocks } from "@/components/ReportBlock";
 import { toggleBlock } from "@/lib/moderation.functions";
 
 export const Route = createFileRoute("/profile")({
-  head: () => ({ meta: [{ title: "Profile — Wesu+" }] }),
+  head: () => ({ meta: [{ title: "Profile — Wesu+" }, { name: "robots", content: "noindex, nofollow" }] }),
   component: () => (
     <RoleGate require="user">
       <ProfileRoute />

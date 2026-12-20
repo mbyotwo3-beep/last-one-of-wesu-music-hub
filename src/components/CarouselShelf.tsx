@@ -67,14 +67,14 @@ export function CarouselShelf({ carousel }: Props) {
           <button
             onClick={() => scroll("left")}
             aria-label="Scroll left"
-            className="hidden md:flex p-1.5 rounded-full bg-card border border-border text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+            className="hidden md:flex size-11 items-center justify-center rounded-full bg-card border border-border text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
           >
             <ChevronLeft className="size-4" />
           </button>
           <button
             onClick={() => scroll("right")}
             aria-label="Scroll right"
-            className="hidden md:flex p-1.5 rounded-full bg-card border border-border text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+            className="hidden md:flex size-11 items-center justify-center rounded-full bg-card border border-border text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
           >
             <ChevronRight className="size-4" />
           </button>

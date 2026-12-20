@@ -34,7 +34,7 @@ import { IncrementalList } from "@/components/IncrementalList";
 import { listFollowedPlaylists } from "@/lib/listener.functions";
 
 export const Route = createFileRoute("/library")({
-  head: () => ({ meta: [{ title: "My Library — Wesu+" }] }),
+  head: () => ({ meta: [{ title: "My Library — Wesu+" }, { name: "robots", content: "noindex, nofollow" }] }),
   component: LibraryRoute,
   errorComponent: routeErrorComponent(),
   notFoundComponent: () => <div className="p-12 text-center">Not found</div>,

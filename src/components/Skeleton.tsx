@@ -11,23 +11,23 @@
 
 export function SkeletonHeroCarousel() {
   return (
-    <div className="relative w-full aspect-[16/9] md:aspect-[2.4/1] rounded-2xl mb-8 bg-card overflow-hidden">
+    <div aria-hidden="true" className="relative w-full aspect-[16/9] md:aspect-[2.4/1] rounded-2xl mb-8 bg-card overflow-hidden">
       <div className="wesu-shimmer w-full h-full bg-muted/30" />
     </div>
   );
 }
 
 export function SkeletonAlbumArt({ className = "" }: { className?: string }) {
-  return <div className={`aspect-square rounded-xl bg-muted/30 wesu-shimmer ${className}`} />;
+  return <div aria-hidden="true" className={`aspect-square rounded-xl bg-muted/30 wesu-shimmer ${className}`} />;
 }
 
 export function SkeletonArtistAvatar({ className = "" }: { className?: string }) {
-  return <div className={`aspect-square rounded-full bg-muted/30 wesu-shimmer ${className}`} />;
+  return <div aria-hidden="true" className={`aspect-square rounded-full bg-muted/30 wesu-shimmer ${className}`} />;
 }
 
 export function SkeletonTrackRow() {
   return (
-    <div className="flex items-center gap-4 p-3 rounded-lg">
+    <div aria-hidden="true" className="flex items-center gap-4 p-3 rounded-lg">
       <div className="w-12 h-12 rounded bg-muted/30 wesu-shimmer flex-shrink-0" />
       <div className="flex-1 space-y-2">
         <div className="h-4 w-3/4 bg-muted/30 rounded wesu-shimmer" />
@@ -41,16 +41,16 @@ export function SkeletonTrackRow() {
 }
 
 export function SkeletonText({ className = "" }: { className?: string }) {
-  return <div className={`h-4 bg-muted/30 rounded wesu-shimmer ${className}`} />;
+  return <div aria-hidden="true" className={`h-4 bg-muted/30 rounded wesu-shimmer ${className}`} />;
 }
 
 export function SkeletonButton({ className = "" }: { className?: string }) {
-  return <div className={`h-10 w-24 bg-muted/30 rounded-full wesu-shimmer ${className}`} />;
+  return <div aria-hidden="true" className={`h-10 w-24 bg-muted/30 rounded-full wesu-shimmer ${className}`} />;
 }
 
 export function SkeletonHorizontalShelf() {
   return (
-    <div className="mb-8">
+    <div aria-hidden="true" className="mb-8">
       <div className="flex items-center justify-between mb-4 px-2">
         <div className="h-8 w-48 bg-muted/30 rounded wesu-shimmer" />
         <div className="h-6 w-20 bg-muted/30 rounded wesu-shimmer" />
@@ -68,7 +68,7 @@ export function SkeletonHorizontalShelf() {
 
 export function SkeletonShelf({ count = 4 }: { count?: number }) {
   return (
-    <div className="mb-8">
+    <div aria-hidden="true" className="mb-8">
       <div className="flex items-center justify-between mb-4 px-2">
         <div className="h-8 w-48 bg-muted/30 rounded wesu-shimmer" />
         <div className="h-6 w-20 bg-muted/30 rounded wesu-shimmer" />
@@ -87,7 +87,7 @@ export function SkeletonShelf({ count = 4 }: { count?: number }) {
 
 export function SkeletonNavbar() {
   return (
-    <nav className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur-xl h-16">
+    <nav aria-hidden="true" className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur-xl h-16">
       <div className="h-full px-4 md:px-6 flex items-center justify-between">
         <div className="flex items-center gap-4">
           <div className="h-11 w-32 bg-muted/30 rounded wesu-shimmer" />

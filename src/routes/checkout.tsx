@@ -38,6 +38,7 @@ export const Route = createFileRoute("/checkout")({
   head: () => ({
     meta: [
       { title: "Checkout — Wesu+" },
+      { name: "robots", content: "noindex, nofollow" },
       { name: "description", content: "Complete your purchase on Wesu+." },
     ],
   }),

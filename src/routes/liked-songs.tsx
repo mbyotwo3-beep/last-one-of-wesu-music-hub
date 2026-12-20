@@ -15,7 +15,7 @@ import { IncrementalList } from "@/components/IncrementalList";
 import { friendlyError } from "@/lib/friendly-error";
 
 export const Route = createFileRoute("/liked-songs")({
-  head: () => ({ meta: [{ title: "Liked Songs — Wesu+" }] }),
+  head: () => ({ meta: [{ title: "Liked Songs — Wesu+" }, { name: "robots", content: "noindex, nofollow" }] }),
   component: () => (
     <RoleGate require="user">
       <LikedSongsRoute />

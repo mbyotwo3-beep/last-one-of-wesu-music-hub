@@ -20,6 +20,16 @@ export const Route = createFileRoute("/labels/$slug")({
     meta: [
       { title: ctx?.loaderData?.label ? `${ctx.loaderData.label.name} — Wesu+` : "Label — Wesu+" },
       { name: "description", content: ctx?.loaderData?.label?.bio ?? "Record label on Wesu+." },
+      {
+        property: "og:url",
+        content: `https://www.wesuplus.com/labels/${encodeURIComponent(ctx?.params?.slug ?? "")}`,
+      },
+    ],
+    links: [
+      {
+        rel: "canonical",
+        href: `https://www.wesuplus.com/labels/${encodeURIComponent(ctx?.params?.slug ?? "")}`,
+      },
     ],
   }),
   loader: async ({ context, params }: any) => {

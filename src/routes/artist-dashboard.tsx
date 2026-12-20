@@ -40,7 +40,7 @@ import { friendlyError } from "@/lib/friendly-error";
 
 export const Route = createFileRoute("/artist-dashboard")({
   head: () => ({
-    meta: [{ title: "Artist Dashboard — Wesu+" }],
+    meta: [{ title: "Artist Dashboard — Wesu+" }, { name: "robots", content: "noindex, nofollow" }],
   }),
   component: () => (
     <RoleGate require="user">

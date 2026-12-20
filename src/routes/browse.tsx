@@ -137,7 +137,7 @@ export const Route = createFileRoute("/browse")({
         content: "Discover and stream the best Zambian and African music on Wesu+.",
       },
     ],
-    links: [{ rel: "canonical", href: "/browse" }],
+    links: [{ rel: "canonical", href: "https://www.wesuplus.com/browse" }],
   }),
   validateSearch: (search: Record<string, unknown>): { genre?: string } =>
     typeof search.genre === "string" ? { genre: search.genre } : {},
