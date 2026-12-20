@@ -1,7 +1,5 @@
 package com.wesu.music;
 
-import android.Manifest;
-import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.net.http.SslError;
 import android.os.Build;
@@ -30,22 +28,24 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
         // Local bridge for background-playback priority (WesuPlaybackService).
-        // Same package — no import needed. If registration ever fails the JS
-        // side degrades to no-service playback (status quo), never a crash.
-        try {
-            registerPlugin(WesuPlaybackPlugin.class);
-        } catch (Exception ignored) {
-        }
-        // Media (notification/lock-screen) controls need the runtime
-        // notification permission on Android 13+. Best-effort: lock-screen
-        // transport controls work regardless; the shade player needs the grant.
-        if (Build.VERSION.SDK_INT >= 33
-                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
-                        != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1001);
-        }
+        // MUST be registered BEFORE super.onCreate: BridgeActivity creates
+        // the Bridge (and instantiates every plugin) inside super.onCreate,
+        // so registering afterwards appends to a builder list nobody reads
+        // again — the plugin silently never exists in JS. That was the state
+        // through v44: no foreground-service hold, no first-play notification
+        // ask, no battery-exemption nudge, all swallowed by JS best-effort
+        // catches. Same package — no import needed.
+        registerPlugin(WesuPlaybackPlugin.class);
+        super.onCreate(savedInstanceState);
+        // POST_NOTIFICATIONS is deliberately NOT requested here. A prompt on
+        // first launch, before the listener has heard a note, is the one
+        // most likely to be denied — and a denial here also burns the
+        // contextual ask. JS asks once on first play instead
+        // (ensurePlaybackNotificationPermission -> WesuPlayback
+        // .requestNotificationPermission), which only works now that the
+        // plugin above actually registers.
+        registerBackCallback();
         Bridge bridge = getBridge();
         // Must be set before the client is installed: the client's very first
         // request may arrive synchronously during loadUrl and needs this.
@@ -90,8 +90,72 @@ public class MainActivity extends BridgeActivity {
                         /* waiveWhenNotVisible */ false);
             }
             s.setMediaPlaybackRequiresUserGesture(false);
+            // Hardening Capacitor leaves loose. Each is a no-op for how the
+            // app already behaves — they pin today's behaviour so a config
+            // or plugin change cannot silently widen it:
+            //  - Geolocation: Capacitor enables it in the WebView, but the
+            //    app declares no location permission and never asks where
+            //    the listener is. Off, so no page can prompt for it.
+            //  - File access: nothing in the shell loads file:// in the
+            //    WebView (error page is loadDataWithBaseURL, offline shell
+            //    reads assets natively, staged audio goes to the native
+            //    player). Default is already false on API 30+; pin it for
+            //    the API 24-29 floor. Content access stays ON — artist
+            //    uploads pick files through <input type=file>, which the
+            //    WebView reads back as content:// URIs.
+            //  - Mixed content: never let an https page pull http
+            //    subresources (Capacitor's default unless allowMixedContent
+            //    is set — pin it here too).
+            //  - Safe Browsing: on explicitly (default on API 26+).
+            s.setGeolocationEnabled(false);
+            s.setAllowFileAccess(false);
+            s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+            if (Build.VERSION.SDK_INT >= 26) {
+                s.setSafeBrowsingEnabled(true);
+            }
         } catch (Throwable ignored) {
             // Cosmetics must never block a launch.
+        }
+    }
+
+    /**
+     * Predictive-back twin of onBackPressed below.
+     *
+     * With targetSdk 36 on Android 16, predictive back is on by default and
+     * the system dispatches back through OnBackPressedDispatcher instead of
+     * calling Activity.onBackPressed — so the override alone stops running
+     * and Capacitor's App plugin callback (registered during super.onCreate,
+     * goBack-or-do-nothing, no JS backButton listener exists) takes over:
+     * back at the root would do nothing instead of backgrounding the app.
+     * Registering after super.onCreate makes this callback the most recent,
+     * so the dispatcher runs it first. On pre-predictive devices the
+     * framework still calls onBackPressed directly and the dispatcher is
+     * never consulted, so the two paths cannot double-fire.
+     *
+     * If JS ever adds an App 'backButton' listener, remove this callback —
+     * it would pre-empt that event.
+     */
+    private void registerBackCallback() {
+        try {
+            getOnBackPressedDispatcher().addCallback(
+                    this,
+                    new androidx.activity.OnBackPressedCallback(true) {
+                        @Override
+                        public void handleOnBackPressed() {
+                            handleBack();
+                        }
+                    });
+        } catch (Throwable ignored) {
+            // onBackPressed below still covers pre-predictive devices.
+        }
+    }
+
+    private void handleBack() {
+        Bridge bridge = getBridge();
+        if (bridge != null && bridge.getWebView() != null && bridge.getWebView().canGoBack()) {
+            bridge.getWebView().goBack();
+        } else {
+            moveTaskToBack(true);
         }
     }
 
@@ -215,12 +279,9 @@ public class MainActivity extends BridgeActivity {
      */
     @Override
     public void onBackPressed() {
-        Bridge bridge = getBridge();
-        if (bridge != null && bridge.getWebView() != null && bridge.getWebView().canGoBack()) {
-            bridge.getWebView().goBack();
-        } else {
-            moveTaskToBack(true);
-        }
+        // Pre-predictive-back path; registerBackCallback is the Android 16+
+        // twin. Both funnel into handleBack so they cannot drift.
+        handleBack();
     }
 
     private static class WesuWebViewClient extends BridgeWebViewClient {

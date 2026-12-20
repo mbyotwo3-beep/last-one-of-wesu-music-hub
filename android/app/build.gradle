@@ -43,8 +43,19 @@ android {
         //   without gesture), storage-CDN preconnect, artist profiles list
         //   publicly only with ≥1 approved song, App diagnostics hidden from
         //   non-staff, actionable mobile-money error for unregistered numbers.
-        versionCode 44
-        versionName "0.0.1"
+        // 45 = Play-ready pass: WesuPlayback plugin actually registers
+        //     (was registered after super.onCreate, so it never existed in
+        //     JS — no foreground-service hold, no first-play notification
+        //     ask, no battery nudge through v44), launch-time notification
+        //     prompt removed in favour of the first-play ask, predictive
+        //     back, WebView hardening, allowBackup off, explicit cleartext
+        //     denial, Android 12+ splash + themed icon. versionName leaves
+        //     0.0.1 behind: this is the first public Play release line.
+        //     NOT signed/submitted from the audit machine (no keystore) —
+        //     build + sign where the keystore lives, then copy the fresh
+        //     APK over public/wesuplus.apk (still v44 until then).
+        versionCode 45
+        versionName "1.0.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

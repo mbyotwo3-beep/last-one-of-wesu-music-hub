@@ -16,7 +16,18 @@
     </style>
 
 
+    <!-- Launch splash. android:background is the pre-Android-12 splash
+         (cream + centered logo, splash.xml). Android 12+ ignores it and
+         draws the system splash from the windowSplashScreen* items instead
+         — without them it falls back to the launcher icon on a default
+         (white/black) background, flashing against the cream brand. The
+         adaptive-icon foreground is already mask-safe, so it doubles as
+         the splash icon; the wide wesu_logo would crop in the circle. -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
+        <item name="windowSplashScreenBackground">@color/wesuCream</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/wesuCream</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>
 </resources>
