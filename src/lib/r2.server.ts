@@ -53,6 +53,10 @@ export async function r2SignedGetUrl(
 ): Promise<string> {
   const url = new URL(r2ObjectUrl(bucket, path));
   url.searchParams.set("X-Amz-Expires", String(opts.expiresIn ?? 3600));
+  if (bucket !== "song-audio" && !opts.download) {
+    // Covers are immutable per path (timestamped names): let browser/CDN cache.
+    url.searchParams.set("response-cache-control", "public, max-age=31536000, immutable");
+  }
   if (opts.download) {
     url.searchParams.set(
       "response-content-disposition",
@@ -88,7 +92,10 @@ export async function r2Put(
   const res = await client().fetch(r2ObjectUrl(bucket, path), {
     method: "PUT",
     body: body as BodyInit,
-    headers: contentType ? { "content-type": contentType } : undefined,
+    headers: {
+      ...(contentType ? { "content-type": contentType } : {}),
+      "cache-control": "public, max-age=31536000, immutable",
+    },
   });
   if (!res.ok) throw new Error(`R2 upload failed (${res.status}): ${await res.text()}`);
 }
@@ -102,7 +109,10 @@ export async function r2Delete(bucket: MediaBucket, path: string) {
 
 export async function r2Exists(bucket: MediaBucket, path: string) {
   try {
-    const res = await client().fetch(r2ObjectUrl(bucket, path), { method: "HEAD" });
+    const res = await client().fetch(r2ObjectUrl(bucket, path), {
+      method: "HEAD",
+      signal: AbortSignal.timeout(1200),
+    });
     return res.ok;
   } catch {
     return false;

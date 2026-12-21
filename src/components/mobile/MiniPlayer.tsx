@@ -167,6 +167,9 @@ export function MiniPlayer() {
               bucket="album-art"
               path={track.coverUrl}
               alt={track.title}
+              loading="eager"
+              width={80}
+              height={80}
               className="size-10 rounded-lg overflow-hidden bg-[#2c2c2e] shrink-0 object-cover shadow-md"
             />
             <div className="flex-1 min-w-0">

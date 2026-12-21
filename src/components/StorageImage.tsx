@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { currentConnection, effectiveImageLoading } from "@/lib/network-conditions";
 import { Music2 } from "lucide-react";
 import {
@@ -21,6 +21,8 @@ interface Props {
    * fades in OVER — used bare it would push the fade against nothing.
    */
   fade?: boolean;
+  width?: number;
+  height?: number;
 }
 
 /**
@@ -28,7 +30,7 @@ interface Props {
  * URL on mount. On error (expired/invalid signed URL) it invalidates the
  * cache and re-signs once before falling back to the placeholder.
  */
-export function StorageImage({ bucket, path, alt, className, loading: requestedLoading = "lazy", onClick, fade = false }: Props) {
+export function StorageImage({ bucket, path, alt, className, loading: requestedLoading = "lazy", onClick, fade = false, width = 512, height = 512 }: Props) {
   const loading = effectiveImageLoading(requestedLoading, currentConnection());
   const cachedUrl = peekImageUrl(bucket, path);
   const [url, setUrl] = useState<string | null>(cachedUrl);
@@ -38,6 +40,19 @@ export function StorageImage({ bucket, path, alt, className, loading: requestedL
   // Fades only after the element reports a load. Seeded true when a cached URL
   // is already decoded-equivalent is NOT correct: setting 1 at once would pop.
   const [painted, setPainted] = useState(false);
+  const identity = `${bucket}:${path ?? ""}`;
+  const [seenIdentity, setSeenIdentity] = useState(identity);
+  const generation = useRef(0);
+  if (seenIdentity !== identity) {
+    // Synchronous reset: never paint previous track cover under new title.
+    setSeenIdentity(identity);
+    setUrl(cachedUrl);
+    setFailed(false);
+    setRetried(false);
+    setPainted(false);
+    setIsLoading(!cachedUrl && Boolean(path));
+    generation.current += 1;
+  }
 
   useEffect(() => {
     let cancel = false;
@@ -83,15 +98,19 @@ export function StorageImage({ bucket, path, alt, className, loading: requestedL
       return;
     }
     setRetried(true);
+    const gen = generation.current;
+    const forIdentity = identity;
     invalidateImageUrl(bucket, path);
     resolveImageUrl(bucket, path)
       // Re-sign only — never append cache-busters, they invalidate the
       // R2 signature and guarantee a second failure.
       .then((u) => {
+        if (generation.current !== gen || forIdentity !== `${bucket}:${path ?? ""}`) return;
         setUrl(u);
         if (!u) setFailed(true);
       })
       .catch(() => {
+        if (generation.current !== gen) return;
         setFailed(true);
         setIsLoading(false);
       });
@@ -139,6 +158,8 @@ export function StorageImage({ bucket, path, alt, className, loading: requestedL
       className={`${className ?? ""} transition-opacity duration-300 ease-out`}
       style={fade ? { opacity: painted ? 1 : 0 } : undefined}
       loading={loading}
+      width={width}
+      height={height}
       decoding="async"
       fetchPriority={loading === "eager" ? "high" : "auto"}
       onClick={onClick}
