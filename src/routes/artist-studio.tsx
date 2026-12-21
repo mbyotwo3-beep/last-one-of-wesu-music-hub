@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { NOINDEX_META } from "@/lib/seo";
 import { routeErrorComponent } from "@/components/RouteError";
 import { useRef, useState, useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -62,7 +63,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { getPricingConfig, DEFAULT_PRICING, getWithdrawalConfig } from "@/lib/pricing.functions";
 
 export const Route = createFileRoute("/artist-studio")({
-  head: () => ({ meta: [{ title: "Artist Studio — Wesu+" }, { name: "robots", content: "noindex, nofollow" }] }),
+  head: () => ({ meta: [NOINDEX_META, { title: "Artist Studio — Wesu+" }] }),
   component: () => (
     <RoleGate require="artist">
       <ArtistStudioRoute />

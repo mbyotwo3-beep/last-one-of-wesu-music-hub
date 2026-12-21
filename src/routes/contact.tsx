@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { canonicalLink } from "@/lib/seo";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Mail, MapPin, CheckCircle2, Loader2 } from "lucide-react";
@@ -9,6 +10,7 @@ import { RouteError as SharedRouteError } from "@/components/RouteError";
 
 export const Route = createFileRoute("/contact")({
   head: () => ({
+    links: [canonicalLink("/contact")],
     meta: [
       { title: "Contact & Support — Wesu+" },
       { name: "description", content: "Get in touch with Wesu+ Music Streaming support." },

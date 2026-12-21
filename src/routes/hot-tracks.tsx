@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { canonicalLink } from "@/lib/seo";
 import { routeErrorComponent } from "@/components/RouteError";
 import { Play } from "lucide-react";
 import { getTrendingSongs } from "@/lib/music.functions";
@@ -9,7 +10,7 @@ import { DownloadButton } from "@/components/DownloadButton";
 import { ShareMenu } from "@/components/ShareMenu";
 
 export const Route = createFileRoute("/hot-tracks")({
-  head: () => ({ meta: [{ title: "Hot Tracks — Wesu+" }] }),
+  head: () => ({ links: [canonicalLink("/hot-tracks")], meta: [{ title: "Hot Tracks — Wesu+" }] }),
   component: Page,
   errorComponent: routeErrorComponent(),
   notFoundComponent: () => <div className="p-12">Not found</div>,

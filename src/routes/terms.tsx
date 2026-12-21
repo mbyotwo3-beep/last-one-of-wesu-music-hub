@@ -1,8 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { canonicalLink } from "@/lib/seo";
 import { Music, Headphones, ChevronRight, Shield, ShieldCheck } from "lucide-react";
 
 export const Route = createFileRoute("/terms")({
   head: () => ({
+    links: [canonicalLink("/terms")],
     meta: [
       { title: "Terms & Conditions — Wesu+" },
       {

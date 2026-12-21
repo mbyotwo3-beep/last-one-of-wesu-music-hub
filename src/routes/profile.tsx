@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { NOINDEX_META } from "@/lib/seo";
 import { routeErrorComponent } from "@/components/RouteError";
 import { useState, useEffect } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -27,7 +28,7 @@ import { useMyBlocks } from "@/components/ReportBlock";
 import { toggleBlock } from "@/lib/moderation.functions";
 
 export const Route = createFileRoute("/profile")({
-  head: () => ({ meta: [{ title: "Profile — Wesu+" }, { name: "robots", content: "noindex, nofollow" }] }),
+  head: () => ({ meta: [NOINDEX_META, { title: "Profile — Wesu+" }] }),
   component: () => (
     <RoleGate require="user">
       <ProfileRoute />

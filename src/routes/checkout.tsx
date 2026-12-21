@@ -1,4 +1,5 @@
 import { createFileRoute, Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
+import { NOINDEX_META } from "@/lib/seo";
 import { routeErrorComponent } from "@/components/RouteError";
 import { queryOptions, useSuspenseQuery, useQuery, useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -36,9 +37,8 @@ type CheckoutSearch = {
 
 export const Route = createFileRoute("/checkout")({
   head: () => ({
-    meta: [
+    meta: [NOINDEX_META,
       { title: "Checkout — Wesu+" },
-      { name: "robots", content: "noindex, nofollow" },
       { name: "description", content: "Complete your purchase on Wesu+." },
     ],
   }),

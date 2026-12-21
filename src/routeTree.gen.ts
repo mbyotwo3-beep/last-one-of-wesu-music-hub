@@ -44,6 +44,7 @@ import { Route as QueueRouteImport } from './routes/queue'
 import { Route as RecentlyAddedRouteImport } from './routes/recently-added'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SearchRouteImport } from './routes/search'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SongsRouteImport } from './routes/songs'
 import { Route as SuperadminRouteImport } from './routes/superadmin'
 import { Route as TermsRouteImport } from './routes/terms'
@@ -238,6 +239,11 @@ const SearchRoute = SearchRouteImport.update({
   path: '/search',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SongsRoute = SongsRouteImport.update({
   id: '/songs',
   path: '/songs',
@@ -365,6 +371,7 @@ export interface FileRoutesByFullPath {
   '/recently-added': typeof RecentlyAddedRoute
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/songs': typeof SongsRouteWithChildren
   '/superadmin': typeof SuperadminRoute
   '/terms': typeof TermsRoute
@@ -418,6 +425,7 @@ export interface FileRoutesByTo {
   '/recently-added': typeof RecentlyAddedRoute
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/songs': typeof SongsRouteWithChildren
   '/superadmin': typeof SuperadminRoute
   '/terms': typeof TermsRoute
@@ -474,6 +482,7 @@ export interface FileRoutesById {
   '/recently-added': typeof RecentlyAddedRoute
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/songs': typeof SongsRouteWithChildren
   '/superadmin': typeof SuperadminRoute
   '/terms': typeof TermsRoute
@@ -531,6 +540,7 @@ export interface FileRouteTypes {
     | '/recently-added'
     | '/reset-password'
     | '/search'
+    | '/sitemap.xml'
     | '/songs'
     | '/superadmin'
     | '/terms'
@@ -584,6 +594,7 @@ export interface FileRouteTypes {
     | '/recently-added'
     | '/reset-password'
     | '/search'
+    | '/sitemap.xml'
     | '/songs'
     | '/superadmin'
     | '/terms'
@@ -639,6 +650,7 @@ export interface FileRouteTypes {
     | '/recently-added'
     | '/reset-password'
     | '/search'
+    | '/sitemap.xml'
     | '/songs'
     | '/superadmin'
     | '/terms'
@@ -695,6 +707,7 @@ export interface RootRouteChildren {
   RecentlyAddedRoute: typeof RecentlyAddedRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SearchRoute: typeof SearchRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SongsRoute: typeof SongsRouteWithChildren
   SuperadminRoute: typeof SuperadminRoute
   TermsRoute: typeof TermsRoute
@@ -955,6 +968,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SearchRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/songs': {
       id: '/songs'
       path: '/songs'
@@ -1181,6 +1201,7 @@ const rootRouteChildren: RootRouteChildren = {
   RecentlyAddedRoute: RecentlyAddedRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SearchRoute: SearchRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   SongsRoute: SongsRouteWithChildren,
   SuperadminRoute: SuperadminRoute,
   TermsRoute: TermsRoute,

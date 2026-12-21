@@ -1,4 +1,5 @@
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
+import { canonicalLink } from "@/lib/seo";
 import { routeErrorComponent } from "@/components/RouteError";
 import { queryOptions } from "@tanstack/react-query";
 import { albumSellablePrice, getAlbumWithSongs } from "@/lib/music.functions";
@@ -69,6 +70,7 @@ export const Route = createFileRoute("/albums/$id")({
     }
   },
   head: ({ loaderData, params }) => ({
+    links: [canonicalLink(`/albums/${encodeURIComponent(params.id)}`)],
     meta: [
       { title: `${loaderData?.album?.title ?? "Album"} — Wesu+` },
       {
@@ -80,12 +82,6 @@ export const Route = createFileRoute("/albums/$id")({
       {
         property: "og:url",
         content: `https://www.wesuplus.com/albums/${encodeURIComponent(params.id)}`,
-      },
-    ],
-    links: [
-      {
-        rel: "canonical",
-        href: `https://www.wesuplus.com/albums/${encodeURIComponent(params.id)}`,
       },
     ],
   }),

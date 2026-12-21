@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { NOINDEX_META } from "@/lib/seo";
 import { routeErrorComponent } from "@/components/RouteError";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -40,7 +41,7 @@ import { friendlyError } from "@/lib/friendly-error";
 
 export const Route = createFileRoute("/artist-dashboard")({
   head: () => ({
-    meta: [{ title: "Artist Dashboard — Wesu+" }, { name: "robots", content: "noindex, nofollow" }],
+    meta: [NOINDEX_META, { title: "Artist Dashboard — Wesu+" }],
   }),
   component: () => (
     <RoleGate require="user">

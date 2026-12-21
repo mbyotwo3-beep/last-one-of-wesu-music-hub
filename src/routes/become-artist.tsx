@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { NOINDEX_META } from "@/lib/seo";
 import { routeErrorComponent } from "@/components/RouteError";
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -14,7 +15,7 @@ import { TermsConsent } from "@/components/TermsConsent";
 import { friendlyError } from "@/lib/friendly-error";
 
 export const Route = createFileRoute("/become-artist")({
-  head: () => ({ meta: [{ title: "Become an Artist — Wesu+" }] }),
+  head: () => ({ meta: [NOINDEX_META, { title: "Become an Artist — Wesu+" }] }),
   component: () => (
     <RoleGate require="user">
       <Page />

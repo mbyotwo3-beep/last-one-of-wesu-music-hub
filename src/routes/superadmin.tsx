@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { NOINDEX_META } from "@/lib/seo";
 import { routeErrorComponent } from "@/components/RouteError";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -43,7 +44,7 @@ import {
 import { AdminFinancials } from "@/components/AdminFinancials";
 
 export const Route = createFileRoute("/superadmin")({
-  head: () => ({ meta: [{ title: "Superadmin — Wesu+" }, { name: "robots", content: "noindex, nofollow" }] }),
+  head: () => ({ meta: [NOINDEX_META, { title: "Superadmin — Wesu+" }] }),
   component: () => (
     <RoleGate require="superadmin">
       <SuperadminRoute />

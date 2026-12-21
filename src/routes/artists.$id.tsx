@@ -1,4 +1,5 @@
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
+import { canonicalLink } from "@/lib/seo";
 import { routeErrorComponent } from "@/components/RouteError";
 import {
   queryOptions,
@@ -47,6 +48,7 @@ export const Route = createFileRoute("/artists/$id")({
     return data;
   },
   head: ({ loaderData, params }) => ({
+    links: [canonicalLink(`/artists/${encodeURIComponent(params.id)}`)],
     meta: [
       { title: `${loaderData?.artist?.name ?? "Artist"} — Wesu+` },
       {
@@ -58,12 +60,6 @@ export const Route = createFileRoute("/artists/$id")({
       {
         property: "og:url",
         content: `https://www.wesuplus.com/artists/${encodeURIComponent(params.id)}`,
-      },
-    ],
-    links: [
-      {
-        rel: "canonical",
-        href: `https://www.wesuplus.com/artists/${encodeURIComponent(params.id)}`,
       },
     ],
   }),

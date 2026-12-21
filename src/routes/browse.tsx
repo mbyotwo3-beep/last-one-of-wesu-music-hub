@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { canonicalLink } from "@/lib/seo";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { asArrayLenient, assertList } from "@/lib/as-array";
 import { loaderGracefulAll } from "@/lib/loader-graceful";
@@ -137,7 +138,7 @@ export const Route = createFileRoute("/browse")({
         content: "Discover and stream the best Zambian and African music on Wesu+.",
       },
     ],
-    links: [{ rel: "canonical", href: "https://www.wesuplus.com/browse" }],
+    links: [canonicalLink("/browse")],
   }),
   validateSearch: (search: Record<string, unknown>): { genre?: string } =>
     typeof search.genre === "string" ? { genre: search.genre } : {},

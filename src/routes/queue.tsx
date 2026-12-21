@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { NOINDEX_META } from "@/lib/seo";
 import { usePlayer } from "@/stores/player";
 import { StorageImage } from "@/components/StorageImage";
 import { Play, Pause, X, Shuffle, ListMusic, Repeat, Repeat1, Trash2, Disc } from "lucide-react";
@@ -13,9 +14,8 @@ import { RouteError as SharedRouteError } from "@/components/RouteError";
 
 export const Route = createFileRoute("/queue")({
   head: () => ({
-    meta: [
+    meta: [NOINDEX_META,
       { title: "Queue — Wesu+" },
-      { name: "robots", content: "noindex, nofollow" },
       { name: "description", content: "View and manage your playback queue on Wesu+." },
     ],
   }),

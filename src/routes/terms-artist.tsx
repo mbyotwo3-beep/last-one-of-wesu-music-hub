@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { canonicalLink } from "@/lib/seo";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -65,6 +66,7 @@ function RevenueSplitBar() {
 
 export const Route = createFileRoute("/terms-artist")({
   head: () => ({
+    links: [canonicalLink("/terms-artist")],
     meta: [
       { title: "Artist Terms & Conditions — Wesu+" },
       {

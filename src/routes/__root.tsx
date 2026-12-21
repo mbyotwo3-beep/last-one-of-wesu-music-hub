@@ -157,6 +157,9 @@ function useIsPhone(): boolean {
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
+      {/* React hoists this into <head>: a 404 must never be indexed.
+          A hoisted <title> would duplicate the root title, so only robots is added. */}
+      <meta name="robots" content="noindex, nofollow" />
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
         <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
@@ -262,7 +265,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "Stream Zambian and African music. Buy songs and albums with Mobile Money or card.",
       },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://www.wesuplus.com/" },
+      // No root og:url: it would claim the homepage URL on every subpage.
+      // Detail routes set their own og:url; canonicals carry the rest.
       { property: "og:locale", content: "en_ZM" },
       { property: "og:site_name", content: "Wesu+" },
       {

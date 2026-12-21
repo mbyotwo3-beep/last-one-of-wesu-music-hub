@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { NOINDEX_META } from "@/lib/seo";
 import { routeErrorComponent } from "@/components/RouteError";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { Bell, Check, Heart, User, Music } from "lucide-react";
@@ -11,7 +12,7 @@ import { useEffect } from "react";
 import { friendlyError } from "@/lib/friendly-error";
 
 export const Route = createFileRoute("/notifications")({
-  head: () => ({ meta: [{ title: "Notifications — Wesu+" }, { name: "robots", content: "noindex, nofollow" }] }),
+  head: () => ({ meta: [NOINDEX_META, { title: "Notifications — Wesu+" }] }),
   component: () => (
     <RoleGate require="user">
       <Page />

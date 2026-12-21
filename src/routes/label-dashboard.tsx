@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { NOINDEX_META } from "@/lib/seo";
 import { routeErrorComponent } from "@/components/RouteError";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -29,7 +30,7 @@ import { getWithdrawalConfig } from "@/lib/pricing.functions";
 import { friendlyError } from "@/lib/friendly-error";
 
 export const Route = createFileRoute("/label-dashboard")({
-  head: () => ({ meta: [{ title: "Label Dashboard — Wesu+" }, { name: "robots", content: "noindex, nofollow" }] }),
+  head: () => ({ meta: [NOINDEX_META, { title: "Label Dashboard — Wesu+" }] }),
   component: () => (
     // "label", not "user": any signed-in user was loading this and landing
     // on the empty "no label" state instead of a clear "not a label" message.

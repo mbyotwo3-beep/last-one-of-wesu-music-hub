@@ -1,4 +1,5 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { canonicalLink } from "@/lib/seo";
 import { routeErrorComponent } from "@/components/RouteError";
 import { creditLabel, formatFeatureSuffix, isCreditOnly, isPerformer } from "@/lib/credits";
 import { queryOptions, useQuery, useSuspenseQuery } from "@tanstack/react-query";
@@ -33,6 +34,7 @@ export const Route = createFileRoute("/songs/$id")({
     return song;
   },
   head: ({ loaderData, params }) => ({
+    links: [canonicalLink(`/songs/${encodeURIComponent(params.id)}`)],
     meta: [
       { title: `${loaderData?.title ?? "Song"} — Wesu+` },
       {
@@ -44,12 +46,6 @@ export const Route = createFileRoute("/songs/$id")({
       {
         property: "og:url",
         content: `https://www.wesuplus.com/songs/${encodeURIComponent(params.id)}`,
-      },
-    ],
-    links: [
-      {
-        rel: "canonical",
-        href: `https://www.wesuplus.com/songs/${encodeURIComponent(params.id)}`,
       },
     ],
   }),

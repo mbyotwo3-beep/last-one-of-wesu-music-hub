@@ -1,9 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { canonicalLink } from "@/lib/seo";
 export const Route = createFileRoute("/delete-account")({
-  head: () => ({ meta: [
+  head: () => ({
+    links: [canonicalLink("/delete-account")],
+    meta: [
     { title: "Delete Your Account — Wesu+" },
-    { name: "description", content: "How to delete your Wesu+ account and what data is deleted or retained." },
-  ]}),
+      { name: "description", content: "How to delete your Wesu+ account and what data is deleted or retained." },
+    ],
+  }),
   component: DeleteAccountPage,
 });
 function DeleteAccountPage() {

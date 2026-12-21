@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { NOINDEX_META } from "@/lib/seo";
 import { routeErrorComponent } from "@/components/RouteError";
 import { DownloadsSection } from "@/components/DownloadsSection";
 
@@ -23,9 +24,8 @@ import { DownloadsSection } from "@/components/DownloadsSection";
  */
 export const Route = createFileRoute("/downloads")({
   head: () => ({
-    meta: [
+    meta: [NOINDEX_META,
       { title: "Downloaded — Wesu+" },
-      { name: "robots", content: "noindex, nofollow" },
       {
         name: "description",
         content: "Songs saved on this device. They play here with no internet.",

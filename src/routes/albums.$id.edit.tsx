@@ -1,4 +1,5 @@
 import { createFileRoute, Link, notFound, redirect, useNavigate } from "@tanstack/react-router";
+import { NOINDEX_META } from "@/lib/seo";
 import { routeErrorComponent, RouteError } from "@/components/RouteError";
 import {
   queryOptions,
@@ -121,9 +122,8 @@ export const Route = createFileRoute("/albums/$id/edit")({
   },
   errorComponent: AlbumEditError,
   head: ({ loaderData }) => ({
-    meta: [
+    meta: [NOINDEX_META,
       { title: `Edit ${loaderData?.album?.title ?? "Album"} — Wesu+` },
-      { name: "robots", content: "noindex, nofollow" },
       {
         name: "description",
         content: `Edit ${loaderData?.album?.title ?? "this album"} on Wesu+.`,

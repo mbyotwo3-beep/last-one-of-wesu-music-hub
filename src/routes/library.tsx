@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { NOINDEX_META } from "@/lib/seo";
 import { routeErrorComponent } from "@/components/RouteError";
 import { asArrayLenient } from "@/lib/as-array";
 import { useEffect } from "react";
@@ -34,7 +35,7 @@ import { IncrementalList } from "@/components/IncrementalList";
 import { listFollowedPlaylists } from "@/lib/listener.functions";
 
 export const Route = createFileRoute("/library")({
-  head: () => ({ meta: [{ title: "My Library — Wesu+" }, { name: "robots", content: "noindex, nofollow" }] }),
+  head: () => ({ meta: [NOINDEX_META, { title: "My Library — Wesu+" }] }),
   component: LibraryRoute,
   errorComponent: routeErrorComponent(),
   notFoundComponent: () => <div className="p-12 text-center">Not found</div>,

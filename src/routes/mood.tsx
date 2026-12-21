@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { canonicalLink } from "@/lib/seo";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { Play, Sparkles, Loader2 } from "lucide-react";
@@ -11,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 
 export const Route = createFileRoute("/mood")({
   head: () => ({
+    links: [canonicalLink("/mood")],
     meta: [
       { title: "Mood Mix — AI song picks | Wesu+" },
       {

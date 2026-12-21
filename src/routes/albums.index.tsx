@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { canonicalLink } from "@/lib/seo";
 import { routeErrorComponent } from "@/components/RouteError";
 import { queryOptions } from "@tanstack/react-query";
 import { listAlbums } from "@/lib/music.functions";
@@ -17,6 +18,7 @@ const albumsQO = queryOptions({
 
 export const Route = createFileRoute("/albums/")({
   head: () => ({
+    links: [canonicalLink("/albums")],
     meta: [
       { title: "Albums & Singles — Wesu+" },
       { name: "description", content: "Browse every album and single available on Wesu+." },
