@@ -15,6 +15,7 @@ export const Route = createFileRoute("/queue")({
   head: () => ({
     meta: [
       { title: "Queue — Wesu+" },
+      { name: "robots", content: "noindex, nofollow" },
       { name: "description", content: "View and manage your playback queue on Wesu+." },
     ],
   }),

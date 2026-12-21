@@ -23,6 +23,7 @@ import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as CollabsRouteImport } from './routes/collabs'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as DeleteAccountRouteImport } from './routes/delete-account'
 import { Route as DownloadsRouteImport } from './routes/downloads'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as GetAppRouteImport } from './routes/get-app'
@@ -130,6 +131,11 @@ const ContactRoute = ContactRouteImport.update({
 const DashboardRoute = DashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DeleteAccountRoute = DeleteAccountRouteImport.update({
+  id: '/delete-account',
+  path: '/delete-account',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DownloadsRoute = DownloadsRouteImport.update({
@@ -338,6 +344,7 @@ export interface FileRoutesByFullPath {
   '/collabs': typeof CollabsRoute
   '/contact': typeof ContactRoute
   '/dashboard': typeof DashboardRoute
+  '/delete-account': typeof DeleteAccountRoute
   '/downloads': typeof DownloadsRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/get-app': typeof GetAppRoute
@@ -391,6 +398,7 @@ export interface FileRoutesByTo {
   '/collabs': typeof CollabsRoute
   '/contact': typeof ContactRoute
   '/dashboard': typeof DashboardRoute
+  '/delete-account': typeof DeleteAccountRoute
   '/downloads': typeof DownloadsRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/get-app': typeof GetAppRoute
@@ -445,6 +453,7 @@ export interface FileRoutesById {
   '/collabs': typeof CollabsRoute
   '/contact': typeof ContactRoute
   '/dashboard': typeof DashboardRoute
+  '/delete-account': typeof DeleteAccountRoute
   '/downloads': typeof DownloadsRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/get-app': typeof GetAppRoute
@@ -501,6 +510,7 @@ export interface FileRouteTypes {
     | '/collabs'
     | '/contact'
     | '/dashboard'
+    | '/delete-account'
     | '/downloads'
     | '/forgot-password'
     | '/get-app'
@@ -554,6 +564,7 @@ export interface FileRouteTypes {
     | '/collabs'
     | '/contact'
     | '/dashboard'
+    | '/delete-account'
     | '/downloads'
     | '/forgot-password'
     | '/get-app'
@@ -607,6 +618,7 @@ export interface FileRouteTypes {
     | '/collabs'
     | '/contact'
     | '/dashboard'
+    | '/delete-account'
     | '/downloads'
     | '/forgot-password'
     | '/get-app'
@@ -662,6 +674,7 @@ export interface RootRouteChildren {
   CollabsRoute: typeof CollabsRoute
   ContactRoute: typeof ContactRoute
   DashboardRoute: typeof DashboardRoute
+  DeleteAccountRoute: typeof DeleteAccountRoute
   DownloadsRoute: typeof DownloadsRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   GetAppRoute: typeof GetAppRoute
@@ -793,6 +806,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof DashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/delete-account': {
+      id: '/delete-account'
+      path: '/delete-account'
+      fullPath: '/delete-account'
+      preLoaderRoute: typeof DeleteAccountRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/downloads': {
@@ -1140,6 +1160,7 @@ const rootRouteChildren: RootRouteChildren = {
   CollabsRoute: CollabsRoute,
   ContactRoute: ContactRoute,
   DashboardRoute: DashboardRoute,
+  DeleteAccountRoute: DeleteAccountRoute,
   DownloadsRoute: DownloadsRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   GetAppRoute: GetAppRoute,

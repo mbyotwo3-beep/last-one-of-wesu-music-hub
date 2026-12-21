@@ -11,7 +11,7 @@ import { useEffect } from "react";
 import { friendlyError } from "@/lib/friendly-error";
 
 export const Route = createFileRoute("/notifications")({
-  head: () => ({ meta: [{ title: "Notifications — Wesu+" }] }),
+  head: () => ({ meta: [{ title: "Notifications — Wesu+" }, { name: "robots", content: "noindex, nofollow" }] }),
   component: () => (
     <RoleGate require="user">
       <Page />

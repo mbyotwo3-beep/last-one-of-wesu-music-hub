@@ -20,6 +20,7 @@ export const Route = createFileRoute("/checkout/success")({
   head: () => ({
     meta: [
       { title: "Payment Successful — Wesu+" },
+      { name: "robots", content: "noindex, nofollow" },
       { name: "description", content: "Your payment has been processed successfully." },
     ],
   }),

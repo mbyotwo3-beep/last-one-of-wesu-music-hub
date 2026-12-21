@@ -64,10 +64,6 @@ export default defineConfig({
             if (!id.includes("node_modules")) return;
             if (id.includes("@tanstack")) return "vendor-tanstack";
             if (id.includes("@supabase")) return "vendor-supabase";
-            if (id.includes("@radix-ui")) return "vendor-radix";
-            if (id.includes("lucide-react")) return "vendor-lucide";
-            if (id.includes("@capacitor") || id.includes("@capgo")) return "vendor-capacitor";
-            if (id.includes("dnd-kit") || id.includes("embla-carousel")) return "vendor-dnd";
             if (
               id.includes("/react/") ||
               id.includes("react-dom") ||
@@ -75,7 +71,13 @@ export default defineConfig({
               id.includes("zustand")
             )
               return "vendor-react";
-            return "vendor";
+            // No catch-all: forcing every remaining dependency into one
+            // "vendor" chunk dragged lazy-route-only libraries (zod,
+            // form/chart/date helpers) into the FIRST download on every
+            // page. Returning undefined lets Rollup place each module in
+            // the chunk(s) that actually import it, so route-only code
+            // stays behind its route's lazy boundary.
+            return undefined;
           },
         },
         onwarn(warning, warn) {

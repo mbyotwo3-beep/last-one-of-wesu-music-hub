@@ -32,12 +32,24 @@ export const Route = createFileRoute("/songs/$id")({
     if (!song) throw notFound();
     return song;
   },
-  head: ({ loaderData }) => ({
+  head: ({ loaderData, params }) => ({
     meta: [
       { title: `${loaderData?.title ?? "Song"} — Wesu+` },
       {
         name: "description",
         content: `Listen to ${loaderData?.title ?? "music"} on Wesu+`,
+      },
+      { property: "og:type", content: "music.song" },
+      { property: "og:title", content: `${loaderData?.title ?? "Song"} — Wesu+` },
+      {
+        property: "og:url",
+        content: `https://www.wesuplus.com/songs/${encodeURIComponent(params.id)}`,
+      },
+    ],
+    links: [
+      {
+        rel: "canonical",
+        href: `https://www.wesuplus.com/songs/${encodeURIComponent(params.id)}`,
       },
     ],
   }),

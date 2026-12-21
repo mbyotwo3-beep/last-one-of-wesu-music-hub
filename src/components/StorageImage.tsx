@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { currentConnection, effectiveImageLoading } from "@/lib/network-conditions";
 import { Music2 } from "lucide-react";
 import {
   resolveImageUrl,
@@ -27,7 +28,8 @@ interface Props {
  * URL on mount. On error (expired/invalid signed URL) it invalidates the
  * cache and re-signs once before falling back to the placeholder.
  */
-export function StorageImage({ bucket, path, alt, className, loading = "lazy", onClick, fade = false }: Props) {
+export function StorageImage({ bucket, path, alt, className, loading: requestedLoading = "lazy", onClick, fade = false }: Props) {
+  const loading = effectiveImageLoading(requestedLoading, currentConnection());
   const cachedUrl = peekImageUrl(bucket, path);
   const [url, setUrl] = useState<string | null>(cachedUrl);
   const [failed, setFailed] = useState(false);

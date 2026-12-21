@@ -83,6 +83,9 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import {
   getAudio,
+  connectionHints,
+  isMeteredSlowConnection,
+  preloadModeFor,
   primeAudio,
   getCachedAudioUrl,
   setCachedAudioUrl,
@@ -296,6 +299,10 @@ export function PlayerBar({ audioOnly = false }: { audioOnly?: boolean } = {}) {
     try {
       if (!isNativeRef.current || !_nativeAvailable) return;
       if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+      // Data Saver / 2G: preloading the whole next track into ExoPlayer
+      // spends the listener's data on a song they may never reach. The
+      // signed URL is still warmed by the caller, so a skip stays fast.
+      if (isMeteredSlowConnection(connectionHints())) return;
       if (currentSelectionRef.current !== forSelection) return;
       if (warmedAssetRef.current?.id === target.id) return;
       if (await isTrackDownloaded(target.id).catch(() => false)) return;
@@ -1141,6 +1148,9 @@ export function PlayerBar({ audioOnly = false }: { audioOnly?: boolean } = {}) {
           return;
         }
 
+        // Paused restore must not download the whole track (see
+        // preloadModeFor); a playing selection buffers fully.
+        audio.preload = preloadModeFor(usePlayer.getState().playing, connectionHints());
         audio.src = url;
         audio.volume = muted ? 0 : volume;
         // The source is now attached, so mobile controls can safely enable
@@ -1274,6 +1284,9 @@ export function PlayerBar({ audioOnly = false }: { audioOnly?: boolean } = {}) {
       // correct; the engine finishes loading and plays.
       if (isNative && _nativeAvailable) return;
       if (playing && audio.paused && audio.src) {
+        // Play was pressed: full buffering from here (the paused restore
+        // only fetched metadata / nothing on a metered connection).
+        audio.preload = "auto";
         // If preview has ended, replay from 0
         if (usePlayer.getState().isPreview && audio.currentTime >= 15) {
           audio.currentTime = 0;

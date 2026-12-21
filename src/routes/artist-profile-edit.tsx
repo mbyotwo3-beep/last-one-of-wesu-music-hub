@@ -28,7 +28,7 @@ import { isNativeShell, openExternalUrl } from "@/lib/external-url";
 
 export const Route = createFileRoute("/artist-profile-edit")({
   head: () => ({
-    meta: [{ title: "Edit Profile — Wesu+" }],
+    meta: [{ title: "Edit Profile — Wesu+" }, { name: "robots", content: "noindex, nofollow" }],
   }),
   component: () => (
     <RoleGate require="artist">

@@ -15,7 +15,7 @@ import { friendlyError } from "@/lib/friendly-error";
 
 export const Route = createFileRoute("/dashboard")({
   head: () => ({
-    meta: [{ title: "My Dashboard — Wesu+" }],
+    meta: [{ title: "My Dashboard — Wesu+" }, { name: "robots", content: "noindex, nofollow" }],
   }),
   component: DashboardRoute,
   errorComponent: routeErrorComponent(),

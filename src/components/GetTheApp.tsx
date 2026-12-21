@@ -164,7 +164,7 @@ export function GetTheApp() {
               type="button"
               onClick={() => setDismissed(true)}
               aria-label="Dismiss"
-              className="mt-2 p-1.5 rounded-full text-muted-foreground hover:bg-muted cursor-pointer inline-flex items-center"
+              className="mt-2 size-11 rounded-full text-muted-foreground hover:bg-muted cursor-pointer inline-flex items-center justify-center"
             >
               <X className="size-4" />
             </button>
@@ -175,7 +175,7 @@ export function GetTheApp() {
               <button
                 type="button"
                 onClick={install}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary text-primary-foreground text-xs font-bold cursor-pointer"
+                className="inline-flex min-h-11 items-center gap-1.5 px-4 py-2 rounded-full bg-primary text-primary-foreground text-sm font-bold cursor-pointer"
               >
                 <Smartphone className="size-4" />
                 {label}
@@ -184,7 +184,7 @@ export function GetTheApp() {
                 type="button"
                 onClick={() => setDismissed(true)}
                 aria-label="Dismiss"
-                className="p-1.5 rounded-full text-muted-foreground hover:bg-muted cursor-pointer"
+                className="size-11 rounded-full text-muted-foreground hover:bg-muted cursor-pointer inline-flex items-center justify-center"
               >
                 <X className="size-4" />
               </button>
@@ -197,7 +197,7 @@ export function GetTheApp() {
             <button
               type="button"
               onClick={() => navigate({ to: "/downloads" })}
-              className="mt-3 text-xs text-primary underline cursor-pointer"
+              className="mt-3 inline-flex min-h-11 items-center text-sm text-primary underline cursor-pointer"
             >
               Go to your downloads instead
             </button>

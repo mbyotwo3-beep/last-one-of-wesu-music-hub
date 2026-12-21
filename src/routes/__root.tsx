@@ -9,14 +9,12 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, useState, type ReactNode } from "react";
+import { Suspense, lazy, useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/sonner";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { Navbar } from "../components/Navbar";
 import { PlayerBar } from "../components/PlayerBar";
-import { AppleMusicSidebar } from "../components/AppleMusicSidebar";
 import { ThemeProvider, themeInitScript } from "../hooks/use-theme";
 import { usePlatform } from "../hooks/use-platform";
 import { BottomTabBar } from "../components/mobile/BottomTabBar";
@@ -32,9 +30,7 @@ import {
 } from "../lib/stale-client";
 import { OfflineRouteNotice } from "../components/OfflineRouteNotice";
 import { isOfflineTransportFailure } from "../lib/loader-graceful";
-import { DeviceSetupNudge } from "../components/DeviceSetupNudge";
 import { MiniPlayer } from "../components/mobile/MiniPlayer";
-import { NowPlayingSheet } from "../components/mobile/NowPlayingSheet";
 import { StatusBarInit } from "../components/mobile/StatusBarInit";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { registerDeepLinkHandler } from "../integrations/supabase/auth-deep-link";
@@ -42,6 +38,58 @@ import { usePlayer } from "../stores/player";
 import { useCurrency } from "../stores/currency";
 import { useServerFn } from "@tanstack/react-start";
 import { FX_STALE_MS, getFxRate } from "../lib/fx.functions";
+
+
+/**
+ * Code that must NOT ride in the first download on a slow Zambian
+ * connection:
+ *  - desktop chrome (sidebar + navbar, incl. GlobalSearch): CSS-hidden on
+ *    phones, so a phone was downloading and hydrating it for nothing. It
+ *    now loads only when the viewport is actually lg+. The placeholders
+ *    below hold the exact layout box (w-64 sidebar, h-16 navbar) so
+ *    desktop does not shift while the chunk arrives.
+ *  - NowPlayingSheet: only reachable after a track is playing and the
+ *    mini-player is tapped; loads on first open (and is warmed at idle
+ *    once a track exists, so the tap itself does not wait on the network).
+ *  - DeviceSetupNudge: native-app only; web listeners never download it.
+ * React.lazy alone would still fetch at hydration render, so each is
+ * gated on state that starts false on server AND first client render —
+ * no hydration mismatch, and the fetch starts only when the gate opens.
+ */
+const LazySidebar = lazy(() =>
+  import("../components/AppleMusicSidebar").then((m) => ({ default: m.AppleMusicSidebar })),
+);
+const LazyNavbar = lazy(() =>
+  import("../components/Navbar").then((m) => ({ default: m.Navbar })),
+);
+const LazyNowPlayingSheet = lazy(() =>
+  import("../components/mobile/NowPlayingSheet").then((m) => ({ default: m.NowPlayingSheet })),
+);
+const LazyDeviceSetupNudge = lazy(() =>
+  import("../components/DeviceSetupNudge").then((m) => ({ default: m.DeviceSetupNudge })),
+);
+
+/** Render `Component` only once `when` first becomes true (then keep it). */
+function GatedLazy({
+  when,
+  component: Component,
+  fallback = null,
+}: {
+  when: boolean;
+  component: ComponentType;
+  fallback?: ReactNode;
+}) {
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (when) setArmed(true);
+  }, [when]);
+  if (!armed) return <>{fallback}</>;
+  return (
+    <Suspense fallback={fallback}>
+      <Component />
+    </Suspense>
+  );
+}
 
 /**
  * Hydrates the currency store with the live USD→ZMW rate once per session.
@@ -51,9 +99,30 @@ import { FX_STALE_MS, getFxRate } from "../lib/fx.functions";
 function FxRateHydrator() {
   const fxFn = useServerFn(getFxRate);
   const setZmwPerUsd = useCurrency((s) => s.setZmwPerUsd);
+  // Display-only estimate with a sane default already in the store: never
+  // let it compete with the page's own data on a slow connection. It fires
+  // at idle (or after 2.5s at the latest) instead of during hydration.
+  const [due, setDue] = useState(false);
+  useEffect(() => {
+    const ric = (
+      window as unknown as {
+        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      }
+    ).requestIdleCallback;
+    if (typeof ric === "function") {
+      const id = ric(() => setDue(true), { timeout: 2500 });
+      return () =>
+        (
+          window as unknown as { cancelIdleCallback?: (id: number) => void }
+        ).cancelIdleCallback?.(id);
+    }
+    const t = setTimeout(() => setDue(true), 2500);
+    return () => clearTimeout(t);
+  }, []);
   const { data } = useQuery({
     queryKey: ["fx-rate"],
     queryFn: () => fxFn(),
+    enabled: due,
     staleTime: FX_STALE_MS,
     gcTime: FX_STALE_MS,
     retry: 1,
@@ -165,7 +234,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content:
           "width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content",
       },
-      { name: "theme-color", content: "#fbf7ee" },
+      // theme-color follows the actual surfaces (white / #0a0a0a), not the
+      // old cream that matched neither theme nor the manifest.
+      {
+        tagName: "meta",
+        name: "theme-color",
+        media: "(prefers-color-scheme: light)",
+        content: "#ffffff",
+      },
+      {
+        tagName: "meta",
+        name: "theme-color",
+        media: "(prefers-color-scheme: dark)",
+        content: "#0a0a0a",
+      },
       { title: "Wesu+ — Music Streaming" },
       {
         name: "description",
@@ -180,8 +262,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "Stream Zambian and African music. Buy songs and albums with Mobile Money or card.",
       },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://www.wesuplus.com/" },
+      { property: "og:locale", content: "en_ZM" },
       { property: "og:site_name", content: "Wesu+" },
-      { property: "og:image", content: "/images/wesu-logo-full.png" },
+      {
+        property: "og:image",
+        content: "https://www.wesuplus.com/images/wesu-logo-full.png",
+      },
+      { property: "og:image:width", content: "1920" },
+      { property: "og:image:height", content: "787" },
+      { property: "og:image:alt", content: "Wesu+ logo" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@wesuplus" },
       { name: "twitter:title", content: "Wesu+ — Music Streaming" },
@@ -190,7 +280,41 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content:
           "Wesu+ Music is a free and premium music streaming platform with song/album purchases and artist tools.",
       },
-      { name: "twitter:image", content: "/images/wesu-logo-full.png" },
+      {
+        name: "twitter:image",
+        content: "https://www.wesuplus.com/images/wesu-logo-full.png",
+      },
+      { name: "twitter:image:alt", content: "Wesu+ logo" },
+      {
+        "script:ld+json": {
+          "@context": "https://schema.org",
+          "@graph": [
+            {
+              "@type": "Organization",
+              "@id": "https://www.wesuplus.com/#organization",
+              name: "Wesu+",
+              url: "https://www.wesuplus.com/",
+              logo: "https://www.wesuplus.com/images/wesu-logo-full.png",
+            },
+            {
+              "@type": "WebSite",
+              "@id": "https://www.wesuplus.com/#website",
+              name: "Wesu+",
+              url: "https://www.wesuplus.com/",
+              publisher: { "@id": "https://www.wesuplus.com/#organization" },
+              inLanguage: "en-ZM",
+              potentialAction: {
+                "@type": "SearchAction",
+                target: {
+                  "@type": "EntryPoint",
+                  urlTemplate: "https://www.wesuplus.com/search?q={search_term_string}",
+                },
+                "query-input": "required name=search_term_string",
+              },
+            },
+          ],
+        },
+      },
       // iOS home-screen app metadata. These are <meta> tags; listing them under
       // links rendered invalid <link> elements and broke hydration on every page.
       { name: "apple-mobile-web-app-capable", content: "yes" },
@@ -199,8 +323,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "apple-mobile-web-app-title", content: "Wesu+" },
     ],
     links: [
-      { rel: "icon", href: "/favicon.png", type: "image/png" },
-      { rel: "apple-touch-icon", href: "/images/wesu-icon-192.png" },
+      { rel: "icon", href: "/favicon.png", type: "image/png", sizes: "192x192" },
+      { rel: "apple-touch-icon", href: "/images/apple-touch-icon.png", sizes: "180x180" },
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "stylesheet", href: appCss },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
@@ -285,6 +409,15 @@ function RootComponent() {
   // MiniPlayer reserves ~4rem above the 4rem tab bar only when a track is
   // loaded — don't leave dead whitespace on track-less pages.
   const hasTrack = usePlayer((s) => !!s.track);
+  const nowPlayingOpen = usePlayer((s) => s.nowPlayingOpen);
+  // Warm the sheet chunk at idle once a track exists so the first tap on
+  // the mini-player opens instantly instead of waiting on a slow fetch.
+  const [sheetWarm, setSheetWarm] = useState(false);
+  useEffect(() => {
+    if (!hasTrack || sheetWarm) return;
+    const t = setTimeout(() => setSheetWarm(true), 4000);
+    return () => clearTimeout(t);
+  }, [hasTrack, sheetWarm]);
 
   // Install the offline shell cache.
   //
@@ -422,18 +555,42 @@ function RootComponent() {
       <ThemeProvider>
         <StatusBarInit />
         <FxRateHydrator />
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-primary-foreground"
+        >
+          Skip to content
+        </a>
         <div className="flex min-h-screen">
           <div className="hidden lg:block shrink-0">
-            <AppleMusicSidebar />
+            <GatedLazy
+              when={!isPhone}
+              component={LazySidebar}
+              fallback={
+                <div
+                  aria-hidden
+                  className="hidden lg:block w-64 h-screen sticky top-0 bg-sidebar/80 border-r border-border"
+                />
+              }
+            />
           </div>
           <div className="flex-1 flex flex-col min-w-0">
             <div className="hidden lg:block">
-              <Navbar />
+              <GatedLazy
+                when={!isPhone}
+                component={LazyNavbar}
+                fallback={
+                  <div
+                    aria-hidden
+                    className="sticky top-0 z-50 border-b border-border bg-background/95 h-16"
+                  />
+                }
+              />
             </div>
             {/* Mobile top bar — CSS-only, never unmounts Outlet */}
             <header className="lg:hidden fixed top-0 inset-x-0 z-40 flex items-center justify-between px-4 pt-[env(safe-area-inset-top)] pb-2 bg-background/95 backdrop-blur border-b border-border">
               <Link to="/" aria-label="Wesu+ home" className="flex items-center gap-2">
-                <img src="/images/wesu-logo.png" alt="Wesu+" className="h-10 w-auto" />
+<img src="/images/wesu-logo-256.png" alt="" width={98} height={40} decoding="async" className="h-10 w-auto" />
               </Link>
               {/* Offline is a status, not a notification. It lives in the bar
                   and never pushes the page down — see OfflineChip. */}
@@ -443,10 +600,12 @@ function RootComponent() {
               </div>
             </header>
             <main
-              className={`flex-1 pt-[calc(env(safe-area-inset-top)+3.25rem)] lg:pt-0 lg:pb-0 ${hasTrack ? "pb-[calc(env(safe-area-inset-bottom)+8rem)]" : "pb-[calc(env(safe-area-inset-bottom)+4rem)]"}`}
+              id="main-content"
+              tabIndex={-1}
+              className={`flex-1 outline-none pt-[calc(env(safe-area-inset-top)+3.25rem)] lg:pt-0 lg:pb-0 ${hasTrack ? "pb-[calc(env(safe-area-inset-bottom)+8rem)]" : "pb-[calc(env(safe-area-inset-bottom)+4rem)]"}`}
             >
               <OfflineLifecycle />
-              <DeviceSetupNudge />
+              <GatedLazy when={platform === "native"} component={LazyDeviceSetupNudge} />
               <Outlet />
             </main>
             {/* Single audio engine + desktop UI. Stays mounted at all
@@ -459,7 +618,7 @@ function RootComponent() {
             {/* Mobile UI — CSS-only, never unmounts Outlet */}
             <div className="lg:hidden">
               <MiniPlayer />
-              <NowPlayingSheet />
+              <GatedLazy when={nowPlayingOpen || sheetWarm} component={LazyNowPlayingSheet} />
               <BottomTabBar />
             </div>
           </div>

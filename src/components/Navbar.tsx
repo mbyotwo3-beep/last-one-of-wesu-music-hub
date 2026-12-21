@@ -73,7 +73,7 @@ const { isArtist, isAdmin, isSuperAdmin, isLabel, loading: rolesLoading, checked
         <div className="h-full px-4 md:px-6 flex items-center justify-between">
           <div className="flex items-center gap-4">
             <Link to="/" className="flex items-center gap-2" aria-label="Wesu+ home">
-              <img src="/images/wesu-logo.png" alt="Wesu+" className="h-11 w-auto" />
+              <img src="/images/wesu-logo-256.png" alt="Wesu+" width={256} height={105} decoding="async" className="h-11 w-auto" />
             </Link>
           </div>
           <div className="flex items-center gap-2 md:gap-3">
@@ -220,7 +220,7 @@ const { isArtist, isAdmin, isSuperAdmin, isLabel, loading: rolesLoading, checked
             </button>
           )}
           <Link to="/" className="flex items-center gap-2" aria-label="Wesu+ home">
-            <img src="/images/wesu-logo.png" alt="Wesu+" className="h-11 w-auto" />
+            <img src="/images/wesu-logo-256.png" alt="Wesu+" width={256} height={105} decoding="async" className="h-11 w-auto" />
           </Link>
         </div>
 

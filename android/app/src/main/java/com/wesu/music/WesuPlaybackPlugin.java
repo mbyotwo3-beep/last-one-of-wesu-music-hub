@@ -152,10 +152,8 @@ public class WesuPlaybackPlugin extends Plugin {
         try {
             Intent intent = new Intent();
             if (Build.VERSION.SDK_INT >= 23) {
-                intent.setAction(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
-                intent.setData(
-                    android.net.Uri.fromParts("package", getContext().getPackageName(), null));
-            } else {
+                intent.setAction(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+                            } else {
                 intent.setAction(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
                 intent.setData(
                     android.net.Uri.fromParts("package", getContext().getPackageName(), null));

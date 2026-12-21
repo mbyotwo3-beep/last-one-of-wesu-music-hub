@@ -123,6 +123,7 @@ export const Route = createFileRoute("/albums/$id/edit")({
   head: ({ loaderData }) => ({
     meta: [
       { title: `Edit ${loaderData?.album?.title ?? "Album"} — Wesu+` },
+      { name: "robots", content: "noindex, nofollow" },
       {
         name: "description",
         content: `Edit ${loaderData?.album?.title ?? "this album"} on Wesu+.`,

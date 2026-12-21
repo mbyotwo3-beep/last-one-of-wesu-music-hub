@@ -50,7 +50,22 @@ import { useUserRoles } from "@/hooks/use-roles";
 import { friendlyError } from "@/lib/friendly-error";
 
 export const Route = createFileRoute("/playlists/$id")({
-  head: () => ({ meta: [{ title: "Playlist — Wesu+" }] }),
+  head: ({ params }) => ({
+    meta: [
+      { title: "Playlist — Wesu+" },
+      { property: "og:type", content: "music.playlist" },
+      {
+        property: "og:url",
+        content: `https://www.wesuplus.com/playlists/${encodeURIComponent(params.id)}`,
+      },
+    ],
+    links: [
+      {
+        rel: "canonical",
+        href: `https://www.wesuplus.com/playlists/${encodeURIComponent(params.id)}`,
+      },
+    ],
+  }),
   component: Page,
   errorComponent: routeErrorComponent(),
   notFoundComponent: () => <div className="p-12 text-center">Playlist not found</div>,
