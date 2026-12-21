@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { NOINDEX_META } from "@/lib/seo";
 import { routeErrorComponent } from "@/components/RouteError";
 import { useQuery } from "@tanstack/react-query";
 import { Heart, Play, Pause, Shuffle, Music2, ArrowLeft, Clock } from "lucide-react";
@@ -15,7 +16,7 @@ import { IncrementalList } from "@/components/IncrementalList";
 import { friendlyError } from "@/lib/friendly-error";
 
 export const Route = createFileRoute("/liked-songs")({
-  head: () => ({ meta: [{ title: "Liked Songs — Wesu+" }] }),
+  head: () => ({ meta: [NOINDEX_META, { title: "Liked Songs — Wesu+" }] }),
   component: () => (
     <RoleGate require="user">
       <LikedSongsRoute />

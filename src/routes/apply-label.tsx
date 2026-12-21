@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { NOINDEX_META } from "@/lib/seo";
 import { routeErrorComponent } from "@/components/RouteError";
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -8,7 +9,7 @@ import { RoleGate } from "@/components/RoleGate";
 import { applyForLabel } from "@/lib/labels.functions";
 
 export const Route = createFileRoute("/apply-label")({
-  head: () => ({ meta: [{ title: "Apply for a Label — Wesu+" }] }),
+  head: () => ({ meta: [NOINDEX_META, { title: "Apply for a Label — Wesu+" }] }),
   component: () => (
     <RoleGate require="user">
       <Page />

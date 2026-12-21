@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { canonicalLink } from "@/lib/seo";
 import {
   User,
   CreditCard,
@@ -16,6 +17,7 @@ import {
 
 export const Route = createFileRoute("/privacy")({
   head: () => ({
+    links: [canonicalLink("/privacy")],
     meta: [
       { title: "Privacy Policy — Wesu+" },
       {

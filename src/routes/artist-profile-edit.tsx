@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { NOINDEX_META } from "@/lib/seo";
 import { routeErrorComponent } from "@/components/RouteError";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -28,7 +29,7 @@ import { isNativeShell, openExternalUrl } from "@/lib/external-url";
 
 export const Route = createFileRoute("/artist-profile-edit")({
   head: () => ({
-    meta: [{ title: "Edit Profile — Wesu+" }],
+    meta: [NOINDEX_META, { title: "Edit Profile — Wesu+" }],
   }),
   component: () => (
     <RoleGate require="artist">

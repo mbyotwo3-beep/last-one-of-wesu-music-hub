@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { canonicalLink } from "@/lib/seo";
 import { routeErrorComponent } from "@/components/RouteError";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -50,7 +51,7 @@ import { useUserRoles } from "@/hooks/use-roles";
 import { friendlyError } from "@/lib/friendly-error";
 
 export const Route = createFileRoute("/playlists/$id")({
-  head: () => ({ meta: [{ title: "Playlist — Wesu+" }] }),
+  head: ({ params }) => ({ links: [canonicalLink(`/playlists/${params.id}`)], meta: [{ title: "Playlist — Wesu+" }] }),
   component: Page,
   errorComponent: routeErrorComponent(),
   notFoundComponent: () => <div className="p-12 text-center">Playlist not found</div>,

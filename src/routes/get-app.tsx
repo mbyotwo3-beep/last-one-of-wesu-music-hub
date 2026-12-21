@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { canonicalLink } from "@/lib/seo";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { Smartphone, Download, ArrowLeft, Music2, WifiOff, CheckCircle2 } from "lucide-react";
 import { getSiteConfig } from "@/lib/pricing.functions";
@@ -15,6 +16,7 @@ const siteQO = queryOptions({
 
 export const Route = createFileRoute("/get-app")({
   head: () => ({
+    links: [canonicalLink("/get-app")],
     meta: [
       { title: "Get the Wesu+ App — Wesu+" },
       {

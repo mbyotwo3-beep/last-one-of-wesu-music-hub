@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { canonicalLink } from "@/lib/seo";
 import { queryOptions } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { useOfflineList } from "@/hooks/use-offline-list";
@@ -55,7 +56,7 @@ export const Route = createFileRoute("/")({
           "Stream the best Zambian and African music. Buy songs and albums with Mobile Money.",
       },
     ],
-    links: [{ rel: "canonical", href: "/" }],
+    links: [canonicalLink("/")],
   }),
   loader: async ({ context }) => {
     // Awaited, and the results are RETURNED so TanStack Start serializes them

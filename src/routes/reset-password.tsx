@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { NOINDEX_META } from "@/lib/seo";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Lock, ArrowRight, Music, Loader2 } from "lucide-react";
@@ -22,7 +23,7 @@ const LANDED_ON_RECOVERY_LINK = (() => {
 
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
-    meta: [
+    meta: [NOINDEX_META, 
       { title: "Set a new password — Wesu+" },
       { name: "description", content: "Choose a new password for your Wesu+ account." },
     ],

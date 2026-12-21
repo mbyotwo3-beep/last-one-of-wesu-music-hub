@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { NOINDEX_META } from "@/lib/seo";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Mail, ArrowRight, Music } from "lucide-react";
@@ -8,7 +9,7 @@ import { friendlyError } from "@/lib/friendly-error";
 
 export const Route = createFileRoute("/forgot-password")({
   head: () => ({
-    meta: [
+    meta: [NOINDEX_META, 
       { title: "Reset your password — Wesu+" },
       { name: "description", content: "Reset your Wesu+ account password." },
     ],

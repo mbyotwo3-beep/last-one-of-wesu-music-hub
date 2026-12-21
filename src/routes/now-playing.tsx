@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { NOINDEX_META } from "@/lib/seo";
 import { NowPlayingScreen } from "@/components/mobile/screens/NowPlayingScreen";
 import { friendlyError } from "@/lib/friendly-error";
 import { RouteError as SharedRouteError } from "@/components/RouteError";
@@ -11,7 +12,7 @@ import { RouteError as SharedRouteError } from "@/components/RouteError";
  */
 export const Route = createFileRoute("/now-playing")({
   head: () => ({
-    meta: [
+    meta: [NOINDEX_META, 
       { title: "Now Playing — Wesu+" },
       {
         name: "description",

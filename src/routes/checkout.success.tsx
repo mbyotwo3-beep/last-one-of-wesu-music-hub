@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { NOINDEX_META } from "@/lib/seo";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, useEffect } from "react";
@@ -18,7 +19,7 @@ type SuccessSearch = {
 
 export const Route = createFileRoute("/checkout/success")({
   head: () => ({
-    meta: [
+    meta: [NOINDEX_META, 
       { title: "Payment Successful — Wesu+" },
       { name: "description", content: "Your payment has been processed successfully." },
     ],

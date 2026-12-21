@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { canonicalLink } from "@/lib/seo";
 import {
   User,
   Lock,
@@ -15,6 +16,7 @@ import {
 
 export const Route = createFileRoute("/terms-listener")({
   head: () => ({
+    links: [canonicalLink("/terms-listener")],
     meta: [
       { title: "Listener Terms & Conditions — Wesu+" },
       {

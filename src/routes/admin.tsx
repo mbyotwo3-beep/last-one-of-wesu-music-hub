@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { NOINDEX_META } from "@/lib/seo";
 import { routeErrorComponent } from "@/components/RouteError";
 import { friendlyError } from "@/lib/friendly-error";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -84,7 +85,7 @@ import { AdminReports } from "@/components/AdminReports";
 import { getArtistFinancialsById } from "@/lib/financials.functions";
 
 export const Route = createFileRoute("/admin")({
-  head: () => ({ meta: [{ title: "Admin Panel — Wesu+" }] }),
+  head: () => ({ meta: [NOINDEX_META, { title: "Admin Panel — Wesu+" }] }),
   component: () => (
     <RoleGate require="admin">
       <AdminRoute />

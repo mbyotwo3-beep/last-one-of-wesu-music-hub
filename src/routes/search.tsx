@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { canonicalLink, NOINDEX_FOLLOW_META } from "@/lib/seo";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -25,7 +26,8 @@ export const Route = createFileRoute("/search")({
     const q = (match.search as { q?: string })?.q ?? "";
     const title = q ? `Search: ${q} — Wesu+` : "Search — Wesu+";
     return {
-      meta: [
+      links: [canonicalLink("/search")],
+      meta: [NOINDEX_FOLLOW_META, 
         { title },
         { name: "description", content: `Search songs, artists, and albums on Wesu+.` },
       ],

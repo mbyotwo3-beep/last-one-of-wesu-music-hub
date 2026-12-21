@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { canonicalLink } from "@/lib/seo";
 import { routeErrorComponent } from "@/components/RouteError";
 import { StorageImage } from "@/components/StorageImage";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
@@ -11,6 +12,7 @@ const labelsQuery = queryOptions({
 
 export const Route = createFileRoute("/labels/")({
   head: () => ({
+    links: [canonicalLink("/labels")],
     meta: [
       { title: "Record Labels — Wesu+" },
       { name: "description", content: "Discover record labels and their artists on Wesu+." },

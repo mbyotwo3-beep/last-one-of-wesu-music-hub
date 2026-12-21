@@ -1,4 +1,5 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { canonicalLink } from "@/lib/seo";
 import { routeErrorComponent } from "@/components/RouteError";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { getLabelBySlug } from "@/lib/labels.functions";
@@ -17,6 +18,7 @@ const labelQuery = (slug: string) =>
 
 export const Route = createFileRoute("/labels/$slug")({
   head: (ctx: any) => ({
+    links: [canonicalLink(`/labels/${ctx.params.slug}`)],
     meta: [
       { title: ctx?.loaderData?.label ? `${ctx.loaderData.label.name} — Wesu+` : "Label — Wesu+" },
       { name: "description", content: ctx?.loaderData?.label?.bio ?? "Record label on Wesu+." },

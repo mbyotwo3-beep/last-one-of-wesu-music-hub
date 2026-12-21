@@ -1,9 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { canonicalLink } from "@/lib/seo";
 import { routeErrorComponent } from "@/components/RouteError";
 import { Mic, Radio, Sparkles, ArrowLeft, Headphones } from "lucide-react";
 
 export const Route = createFileRoute("/podcast")({
   head: () => ({
+    links: [canonicalLink("/podcast")],
     meta: [
       { title: "Podcasts — Coming Soon — Wesu+" },
       {

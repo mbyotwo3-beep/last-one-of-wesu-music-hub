@@ -1,4 +1,5 @@
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
+import { canonicalLink } from "@/lib/seo";
 import { routeErrorComponent } from "@/components/RouteError";
 import {
   queryOptions,
@@ -46,7 +47,8 @@ export const Route = createFileRoute("/artists/$id")({
     if (!data.artist) throw notFound();
     return data;
   },
-  head: ({ loaderData }) => ({
+  head: ({ loaderData, params }) => ({
+    links: [canonicalLink(`/artists/${params.id}`)],
     meta: [
       { title: `${loaderData?.artist?.name ?? "Artist"} — Wesu+` },
       {

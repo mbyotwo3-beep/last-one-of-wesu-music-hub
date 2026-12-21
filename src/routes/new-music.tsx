@@ -1,11 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { canonicalLink } from "@/lib/seo";
 import { routeErrorComponent } from "@/components/RouteError";
 import { getNewReleases } from "@/lib/music.functions";
 import { useOfflineList } from "@/hooks/use-offline-list";
 import { TrackCard } from "@/components/discover/TrackCard";
 
 export const Route = createFileRoute("/new-music")({
-  head: () => ({ meta: [{ title: "New Music — Wesu+" }] }),
+  head: () => ({ links: [canonicalLink("/new-music")], meta: [{ title: "New Music — Wesu+" }] }),
   component: Page,
   errorComponent: routeErrorComponent(),
   notFoundComponent: () => <div className="p-12">Not found</div>,

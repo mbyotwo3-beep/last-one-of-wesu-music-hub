@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { NOINDEX_META } from "@/lib/seo";
 import { routeErrorComponent } from "@/components/RouteError";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -13,7 +14,7 @@ import {
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/collabs")({
-  head: () => ({ meta: [{ title: "Collaborations — Wesu+" }] }),
+  head: () => ({ meta: [NOINDEX_META, { title: "Collaborations — Wesu+" }] }),
   component: () => (
     <RoleGate require="artist">
       <Page />

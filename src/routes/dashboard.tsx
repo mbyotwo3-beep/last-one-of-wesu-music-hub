@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { NOINDEX_META } from "@/lib/seo";
 import { routeErrorComponent } from "@/components/RouteError";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -15,7 +16,7 @@ import { friendlyError } from "@/lib/friendly-error";
 
 export const Route = createFileRoute("/dashboard")({
   head: () => ({
-    meta: [{ title: "My Dashboard — Wesu+" }],
+    meta: [NOINDEX_META, { title: "My Dashboard — Wesu+" }],
   }),
   component: DashboardRoute,
   errorComponent: routeErrorComponent(),

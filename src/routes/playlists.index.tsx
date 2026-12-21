@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { canonicalLink } from "@/lib/seo";
 import { routeErrorComponent } from "@/components/RouteError";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -17,6 +18,7 @@ import { friendlyError } from "@/lib/friendly-error";
 
 export const Route = createFileRoute("/playlists/")({
   head: () => ({
+    links: [canonicalLink("/playlists")],
     meta: [
       { title: "Playlists — Wesu+" },
       { name: "description", content: "Browse editorial playlists on Wesu+." },

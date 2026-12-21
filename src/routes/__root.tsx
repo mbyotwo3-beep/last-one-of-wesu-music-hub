@@ -88,6 +88,9 @@ function useIsPhone(): boolean {
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
+      {/* React hoists this into <head>: a 404 must never be indexed.
+          A hoisted <title> would duplicate the root title, so only robots is added. */}
+      <meta name="robots" content="noindex, nofollow" />
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
         <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
@@ -181,7 +184,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { property: "og:type", content: "website" },
       { property: "og:site_name", content: "Wesu+" },
-      { property: "og:image", content: "/images/wesu-logo-full.png" },
+      { property: "og:image", content: "https://www.wesuplus.com/images/wesu-logo-full.png" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@wesuplus" },
       { name: "twitter:title", content: "Wesu+ — Music Streaming" },
@@ -190,7 +193,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content:
           "Wesu+ Music is a free and premium music streaming platform with song/album purchases and artist tools.",
       },
-      { name: "twitter:image", content: "/images/wesu-logo-full.png" },
+      { name: "twitter:image", content: "https://www.wesuplus.com/images/wesu-logo-full.png" },
       // iOS home-screen app metadata. These are <meta> tags; listing them under
       // links rendered invalid <link> elements and broke hydration on every page.
       { name: "apple-mobile-web-app-capable", content: "yes" },

@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { NOINDEX_META } from "@/lib/seo";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
@@ -23,7 +24,7 @@ import {
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
-    meta: [
+    meta: [NOINDEX_META, 
       { title: "Sign In — Wesu+" },
       { name: "description", content: "Sign in or create an account on Wesu+ Music Streaming." },
     ],

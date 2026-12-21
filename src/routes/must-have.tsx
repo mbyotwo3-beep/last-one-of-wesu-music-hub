@@ -1,11 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { canonicalLink } from "@/lib/seo";
 import { routeErrorComponent } from "@/components/RouteError";
 import { getFeaturedAlbums } from "@/lib/music.functions";
 import { useOfflineList } from "@/hooks/use-offline-list";
 import { StorageImage } from "@/components/StorageImage";
 
 export const Route = createFileRoute("/must-have")({
-  head: () => ({ meta: [{ title: "Must-Have Albums — Wesu+" }] }),
+  head: () => ({ links: [canonicalLink("/must-have")], meta: [{ title: "Must-Have Albums — Wesu+" }] }),
   component: Page,
   errorComponent: routeErrorComponent(),
   notFoundComponent: () => <div className="p-12">Not found</div>,
