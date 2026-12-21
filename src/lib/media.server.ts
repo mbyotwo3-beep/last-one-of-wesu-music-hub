@@ -7,19 +7,46 @@ import { isR2Configured, r2Exists, r2Put, r2SignedGetUrl, type MediaBucket } fro
  * Supabase Storage before the switch are lazily copied into R2 the first time
  * they are requested, so nothing 404s during the transition.
  */
+const signedCache = new Map<string, { url: string; at: number }>();
+const existsCache = new Map<string, { ok: boolean; at: number }>();
+const SIGN_TTL_MS = 50 * 60 * 1000;
+
 export async function signMediaUrl(
   bucket: MediaBucket,
   path: string,
   opts: { expiresIn?: number; download?: string } = {},
 ): Promise<string> {
+  const cacheKey = `${bucket}:${path}:${opts.download ?? ""}`;
+  const hit = signedCache.get(cacheKey);
+  if (hit && Date.now() - hit.at < SIGN_TTL_MS) return hit.url;
+  let url: string;
   if (isR2Configured()) {
-    if (await r2Exists(bucket, path)) {
-      return r2SignedGetUrl(bucket, path, opts);
+    const eKey = `${bucket}:${path}`;
+    const eHit = existsCache.get(eKey);
+    const exists =
+      eHit && Date.now() - eHit.at < SIGN_TTL_MS
+        ? eHit.ok
+        : await r2Exists(bucket, path).then((ok) => {
+            existsCache.set(eKey, { ok, at: Date.now() });
+            return ok;
+          });
+    if (exists) {
+      url = await r2SignedGetUrl(bucket, path, opts);
+    } else {
+      const copied = await copyFromSupabase(bucket, path);
+      if (copied) {
+        existsCache.set(eKey, { ok: true, at: Date.now() });
+        url = await r2SignedGetUrl(bucket, path, opts);
+      } else {
+        url = await signSupabaseUrl(bucket, path, opts);
+      }
     }
-    const copied = await copyFromSupabase(bucket, path);
-    if (copied) return r2SignedGetUrl(bucket, path, opts);
+  } else {
+    url = await signSupabaseUrl(bucket, path, opts);
   }
-  return signSupabaseUrl(bucket, path, opts);
+  if (signedCache.size > 2000) signedCache.clear();
+  signedCache.set(cacheKey, { url, at: Date.now() });
+  return url;
 }
 
 async function signSupabaseUrl(

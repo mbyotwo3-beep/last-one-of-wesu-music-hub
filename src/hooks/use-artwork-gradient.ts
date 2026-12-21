@@ -24,6 +24,11 @@ import { peekImageUrl, resolveImageUrl, type ImageBucket } from "@/lib/storage-u
 export function useArtworkGradient(bucket: ImageBucket, path?: string | null): { css: string } {
   const fallbackKey = `${bucket}:${path ?? ""}`;
   const [css, setCss] = useState<string>(() => gradientFromHue(hashHue(fallbackKey)));
+  const [seenKey, setSeenKey] = useState(fallbackKey);
+  if (seenKey !== fallbackKey) {
+    setSeenKey(fallbackKey);
+    setCss(gradientFromHue(hashHue(fallbackKey)));
+  }
 
   useEffect(() => {
     if (!path) return;
