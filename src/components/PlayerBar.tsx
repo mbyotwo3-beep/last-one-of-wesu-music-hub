@@ -91,7 +91,9 @@ import {
   setCachedAudioUrl,
   evictCachedAudioUrlForUser,
   previewCapDecision,
+  audioUrlTtlMs,
 } from "@/lib/audio";
+import { registerMediaUrl, prefetchNextTrackBytes } from "@/lib/media-cache";
 import { stallDecision } from "@/lib/playback-stall";
 
 let _nativeAvailable: boolean | null = null;
@@ -368,8 +370,27 @@ export function PlayerBar({ audioOnly = false }: { audioOnly?: boolean } = {}) {
           }
           const target = q[next];
           if (!target || target.id === track.id) return;
+          // Data Saver / 2G: no speculative prefetch at all — not even the
+          // URL warm. The advance resolves on demand like it always did.
+          if (isMeteredSlowConnection(connectionHints())) return;
           const uid = user?.id ?? null;
-          if (getCachedAudioUrl(target.id, uid)) return;
+          const alreadyWarm = getCachedAudioUrl(target.id, uid);
+          if (alreadyWarm) {
+            // URL is warm; on a good connection also pull the bytes into
+            // the media cache so the advance starts from disk. Web only —
+            // the native engine does not read the service-worker cache.
+            if (!isNative) {
+              void prefetchNextTrackBytes({
+                url: alreadyWarm.url,
+                trackId: target.id,
+                kind: alreadyWarm.previewMode ? "preview" : user ? "full" : "free",
+                userId: uid,
+                entitlementCheckedAt:
+                  alreadyWarm.expiresAt - audioUrlTtlMs(alreadyWarm.previewMode),
+              });
+            }
+            return;
+          }
           // Vault copies play instantly anyway — nothing to warm.
           if (await isTrackDownloaded(target.id).catch(() => false)) return;
           if (currentSelectionRef.current !== sel) return;
@@ -418,6 +439,16 @@ export function PlayerBar({ audioOnly = false }: { audioOnly?: boolean } = {}) {
           const warmed = getCachedAudioUrl(target.id, user?.id ?? null);
           if (warmed?.url) {
             await warmNextTrack(target, warmed.url, sel);
+            // Good-connection byte prefetch into the media cache (the
+            // policy inside refuses Data Saver / 2G / 3G / unknown).
+            if (!isNative && currentSelectionRef.current === sel) {
+              void prefetchNextTrackBytes({
+                url: warmed.url,
+                trackId: target.id,
+                kind: warmed.previewMode ? "preview" : user ? "full" : "free",
+                userId: user?.id ?? null,
+              });
+            }
           }
         } catch {
           /* best effort only — skips just resolve normally */
@@ -696,6 +727,22 @@ export function PlayerBar({ audioOnly = false }: { audioOnly?: boolean } = {}) {
         const isUsableUrl = !!url && (offline || /^https?:\/\//i.test(url) || /^blob:/i.test(url));
         if (!isUsableUrl) {
           throw new Error("Audio unavailable (invalid URL)");
+        }
+
+        // Tell the service worker what the server authorised for this URL,
+        // BEFORE the element requests it: preview → capped head retained;
+        // bought song → retained whole under user+track; free → whole.
+        // Vault (offline) URLs are blob: and never registered.
+        if (!offline) {
+          registerMediaUrl({
+            url,
+            trackId: track!.id,
+            kind: previewMode ? "preview" : user ? "full" : "free",
+            userId: user?.id ?? null,
+            entitlementCheckedAt: cached
+              ? cached.expiresAt - audioUrlTtlMs(cached.previewMode)
+              : Date.now(),
+          });
         }
 
         setIsPreview(previewMode);

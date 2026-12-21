@@ -5,6 +5,7 @@ import { getPreviewAudioUrl } from "@/lib/listener.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { setCachedAudioUrl } from "@/lib/audio";
 import { planPreviewWarm, warmPreviews, resetPreviewWarm } from "@/lib/preview-preload";
+import { isDataSaverActive } from "@/lib/network-conditions";
 
 /**
  * Warm the signed preview URLs for the songs a listener can see.
@@ -42,6 +43,10 @@ export function usePreviewWarm(
   useEffect(() => {
     if (!songs.length) return;
     if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+    // Data Saver / 2G: speculative warming is off. A tap still resolves
+    // (and intent-warming on pointerdown still works — that is the
+    // listener reaching for a song, not speculation).
+    if (isDataSaverActive()) return;
 
     const plan = planPreviewWarm(songs, 0, Math.max(2, visibleCount), visibleCount);
 
