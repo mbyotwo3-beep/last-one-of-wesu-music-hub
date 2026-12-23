@@ -603,7 +603,11 @@ export const getTopSongsByGenres = createServerFn({ method: "GET" }).handler(asy
  * Everything the desktop home needs in ONE call: hero, new, trending, top artists,
  * recent albums, editorial playlists, and up to 3 mood shelves keyed by top genres.
  */
+let homeDiscoverCache: { at: number; data: any } | null = null;
 export const getHomeDiscover = createServerFn({ method: "GET" }).handler(async () => {
+  // Public catalogue payload, identical for every visitor: 60s cache so
+  // SSR TTFB stops paying ~10 Supabase round-trips per request.
+  if (homeDiscoverCache && Date.now() - homeDiscoverCache.at < 60_000) return homeDiscoverCache.data;
   const supabase = getPublicSupabase();
   const [featured, newest, trending, artists, albums, playlists, genreRows] = await Promise.all([
     supabase
@@ -682,7 +686,20 @@ export const getHomeDiscover = createServerFn({ method: "GET" }).handler(async (
     }),
   );
 
-  return {
+  // Server-sign hero-pool covers (w800 variant, original fallback in the
+  // signer) so the fallback hero LCP image is in SSR HTML too.
+  try {
+    const { signMediaUrl } = await import("./media.server");
+    const { variantPath } = await import("./image-variants");
+    const rows = [...(featured.data ?? []), ...(albums.data ?? []), ...(trending.data ?? []), ...(newest.data ?? [])] as any[];
+    await Promise.all(rows.map(async (r) => {
+      if (r?.cover_url && !/^(https?:|data:|blob:)/i.test(r.cover_url)) {
+        r.resolved_cover_url = await signMediaUrl("album-art", variantPath(r.cover_url, 800), { expiresIn: 3600 }).catch(() => undefined);
+      }
+    }));
+  } catch { /* client resolution remains the fallback */ }
+
+  const out = {
     featured: featured.data ?? [],
     newReleases: newest.data ?? [],
     trending: trending.data ?? [],
@@ -712,6 +729,8 @@ export const getHomeDiscover = createServerFn({ method: "GET" }).handler(async (
       .sort((a, b) => b[1] - a[1])
       .map(([g]) => g),
   };
+  homeDiscoverCache = { at: Date.now(), data: out };
+  return out;
 });
 
 /**

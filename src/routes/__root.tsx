@@ -331,23 +331,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "apple-touch-icon", href: "/images/apple-touch-icon.png", sizes: "180x180" },
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "stylesheet", href: appCss },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      // Every cover photo and artist image is a signed URL on the Supabase
-      // storage host. Warming that connection in parallel with the document
-      // fetch removes one full TLS handshake from the first shelf paint.
-      {
-        rel: "preconnect",
-        href: "https://spoipjjfvhqwnhfrftax.supabase.co",
-        crossOrigin: "anonymous",
-      },
-      { rel: "dns-prefetch", href: "https://spoipjjfvhqwnhfrftax.supabase.co" },
-      // Media (covers/audio) is served from R2 — warm DNS+TLS early.
-      { rel: "preconnect", href: "https://231415d20c628abc20c285627e045eb0.r2.cloudflarestorage.com", crossOrigin: "anonymous" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap",
-      },
+      // PageSpeed 23 Dec: the Google Fonts stylesheet was render-blocking
+      // (750ms chain: css -> woff2) for a font stack that already leads
+      // with the system font (-apple-system/SF Pro in styles.css). System
+      // stack only now: zero font download, zero chain, native feel.
+      // Supabase preconnect was unused on first paint (media is R2; auth
+      // calls happen after hydration) — dropped. R2 covers load as no-cors
+      // <img>, so the preconnect must NOT carry crossorigin or Chrome
+      // warms a connection the image loads cannot reuse (est. 300ms LCP).
+      { rel: "preconnect", href: "https://231415d20c628abc20c285627e045eb0.r2.cloudflarestorage.com" },
     ],
   }),
   shellComponent: RootShell,

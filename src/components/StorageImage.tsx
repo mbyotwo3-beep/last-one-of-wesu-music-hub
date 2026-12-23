@@ -7,6 +7,7 @@ import {
   invalidateImageUrl,
   type ImageBucket,
 } from "@/lib/storage-url";
+import { variantPath } from "@/lib/image-variants";
 
 interface Props {
   bucket: ImageBucket;
@@ -23,6 +24,7 @@ interface Props {
   fade?: boolean;
   width?: number;
   height?: number;
+  sizes?: string;
 }
 
 /**
@@ -30,10 +32,14 @@ interface Props {
  * URL on mount. On error (expired/invalid signed URL) it invalidates the
  * cache and re-signs once before falling back to the placeholder.
  */
-export function StorageImage({ bucket, path, alt, className, loading: requestedLoading = "lazy", onClick, fade = false, width = 512, height = 512 }: Props) {
+export function StorageImage({ bucket, path, alt, className, loading: requestedLoading = "lazy", onClick, fade = false, width = 512, height = 512, sizes = "(max-width: 640px) 45vw, 220px" }: Props) {
   const loading = effectiveImageLoading(requestedLoading, currentConnection());
-  const cachedUrl = peekImageUrl(bucket, path);
+  const isAbsolute = !!path && /^(https?:|data:|blob:)/i.test(path);
+  const path400 = path && !isAbsolute ? variantPath(path, 400) : path;
+  const path800 = path && !isAbsolute ? variantPath(path, 800) : path;
+  const cachedUrl = peekImageUrl(bucket, path400);
   const [url, setUrl] = useState<string | null>(cachedUrl);
+  const [srcSet, setSrcSet] = useState<string | undefined>(undefined);
   const [failed, setFailed] = useState(false);
   const [retried, setRetried] = useState(false);
   const [isLoading, setIsLoading] = useState(() => !cachedUrl && Boolean(path));
@@ -47,6 +53,7 @@ export function StorageImage({ bucket, path, alt, className, loading: requestedL
     // Synchronous reset: never paint previous track cover under new title.
     setSeenIdentity(identity);
     setUrl(cachedUrl);
+    setSrcSet(undefined);
     setFailed(false);
     setRetried(false);
     setPainted(false);
@@ -65,18 +72,28 @@ export function StorageImage({ bucket, path, alt, className, loading: requestedL
       return;
     }
 
-    const cached = peekImageUrl(bucket, path);
+    const cached = peekImageUrl(bucket, path400);
     if (cached) {
       setUrl(cached);
       setIsLoading(false);
+      // Still fetch the 800w candidate for retina/large tiles.
+      if (path800 && path800 !== path400) {
+        resolveImageUrl(bucket, path800).then((u800) => {
+          if (!cancel && u800 && u800 !== cached) setSrcSet(`${cached} 400w, ${u800} 800w`);
+        }).catch(() => {});
+      }
       return;
     }
 
     setIsLoading(true);
-    resolveImageUrl(bucket, path)
-      .then((u) => {
+    Promise.all([
+      resolveImageUrl(bucket, path400 as string),
+      path800 && path800 !== path400 ? resolveImageUrl(bucket, path800).catch(() => null) : Promise.resolve(null),
+    ])
+      .then(([u, u800]) => {
         if (!cancel) {
           setUrl(u);
+          if (u && u800 && u800 !== u) setSrcSet(`${u} 400w, ${u800} 800w`);
           setIsLoading(false);
         }
       })
@@ -89,7 +106,7 @@ export function StorageImage({ bucket, path, alt, className, loading: requestedL
     return () => {
       cancel = true;
     };
-  }, [bucket, path]);
+  }, [bucket, path, path400, path800]);
 
   const handleError = () => {
     if (retried || !path) {
@@ -100,7 +117,10 @@ export function StorageImage({ bucket, path, alt, className, loading: requestedL
     setRetried(true);
     const gen = generation.current;
     const forIdentity = identity;
-    invalidateImageUrl(bucket, path);
+    invalidateImageUrl(bucket, path400);
+    invalidateImageUrl(bucket, path800);
+    setSrcSet(undefined);
+    // Fall back to the original object: a variant must never blank a cover.
     resolveImageUrl(bucket, path)
       // Re-sign only — never append cache-busters, they invalidate the
       // R2 signature and guarantee a second failure.
@@ -154,6 +174,8 @@ export function StorageImage({ bucket, path, alt, className, loading: requestedL
   return (
     <img
       src={url}
+      srcSet={srcSet}
+      sizes={srcSet ? sizes : undefined}
       alt={alt}
       className={`${className ?? ""} transition-opacity duration-300 ease-out`}
       style={fade ? { opacity: painted ? 1 : 0 } : undefined}

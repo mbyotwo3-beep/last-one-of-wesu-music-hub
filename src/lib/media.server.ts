@@ -37,6 +37,11 @@ export async function signMediaUrl(
       if (copied) {
         existsCache.set(eKey, { ok: true, at: Date.now() });
         url = await r2SignedGetUrl(bucket, path, opts);
+      } else if (/\.w(400|800|1600)\.webp$/i.test(path)) {
+        // Variant not backfilled yet: sign the original instead of a
+        // 404ing variant URL. Covers keep painting; bytes shrink once
+        // scripts/backfill-cover-variants.py has run.
+        url = await signMediaUrl(bucket, path.replace(/\.w(400|800|1600)\.webp$/i, ""), opts);
       } else {
         url = await signSupabaseUrl(bucket, path, opts);
       }

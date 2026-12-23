@@ -21,7 +21,7 @@ const BUCKETS: MediaBucketName[] = [
  */
 export const signUploadUrl = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((d: { bucket: MediaBucketName; filename: string; folder?: string }) => d)
+  .validator((d: { bucket: MediaBucketName; filename: string; folder?: string; variantOf?: string; variantWidth?: number }) => d)
   .handler(async ({ context, data }) => {
     if (!BUCKETS.includes(data.bucket)) throw new Error("Unknown bucket");
     const safe = (data.filename || "file").replace(/[^a-zA-Z0-9._-]/g, "_").slice(-120);
@@ -48,7 +48,15 @@ export const signUploadUrl = createServerFn({ method: "POST" })
       }
       folder = data.folder;
     }
-    const path = `${folder}/${Date.now()}-${safe}`;
+    // Variant uploads write beside their original: <original>.w<width>.webp
+    // Scoped to the caller's folder (or staff/label folder resolved above).
+    let path = `${folder}/${Date.now()}-${safe}`;
+    if (data.variantOf && data.variantWidth) {
+      if (![400, 800, 1600].includes(data.variantWidth)) throw new Error("Invalid variant width");
+      if (data.variantOf.includes("..") || /^(https?:|data:|blob:)/i.test(data.variantOf)) throw new Error("Invalid variant path");
+      if (!data.variantOf.startsWith(`${folder}/`)) throw new Error("Forbidden: variant outside your folder");
+      path = `${data.variantOf}.w${data.variantWidth}.webp`;
+    }
     const { r2SignedPutUrl, isR2Configured } = await import("./r2.server");
 
     if (isR2Configured()) {

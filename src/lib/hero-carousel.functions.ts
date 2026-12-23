@@ -18,6 +18,7 @@ export interface HeroCarouselSlide {
   cta_link: string;
   cta_external: boolean;
   link_target: HeroLinkTarget;
+  resolved_image_url?: string;
   position: number;
   active: boolean;
   created_at: string;
@@ -34,7 +35,11 @@ async function assertStaff(supabase: any, userId: string) {
 }
 
 // ─── Public: fetch all active hero slides ─────
+let heroCache: { at: number; data: HeroCarouselSlide[] } | null = null;
 export const getActiveHeroSlides = createServerFn({ method: "GET" }).handler(async () => {
+  // Public catalogue data: 60s in-memory cache cuts SSR TTFB on warm
+  // instances (PageSpeed document latency 760ms, 23 Dec).
+  if (heroCache && Date.now() - heroCache.at < 60_000) return heroCache.data;
   const { getPublicSupabase } = await import("./supabase-public.server");
   const supabase = getPublicSupabase();
   const { data, error } = await (supabase as any)
@@ -43,7 +48,20 @@ export const getActiveHeroSlides = createServerFn({ method: "GET" }).handler(asy
     .eq("active", true)
     .order("position", { ascending: true });
   if (error) throw new Error(error.message);
-  return (data ?? []) as HeroCarouselSlide[];
+  const slides = (data ?? []) as HeroCarouselSlide[];
+  // Server-sign the wide variant so the LCP <img> URL is in SSR HTML,
+  // discoverable by the preload scanner instead of minted post-hydration.
+  try {
+    const { signMediaUrl } = await import("./media.server");
+    const { variantPath } = await import("./image-variants");
+    await Promise.all(slides.map(async (s) => {
+      if (s.image_url && !/^(https?:|data:|blob:)/i.test(s.image_url)) {
+        s.resolved_image_url = await signMediaUrl("hero-images", variantPath(s.image_url, 1600), { expiresIn: 3600 }).catch(() => undefined);
+      }
+    }));
+  } catch { /* client resolution remains the fallback */ }
+  heroCache = { at: Date.now(), data: slides };
+  return slides;
 });
 
 // ─── Staff: fetch ALL hero slides (including inactive) ─

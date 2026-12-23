@@ -5,6 +5,15 @@
   "installCommand": "npm install --legacy-peer-deps",
   "headers": [
     {
+      "source": "/",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, s-maxage=60, stale-while-revalidate=300"
+        }
+      ]
+    },
+    {
       "source": "/assets/(.*)",
       "headers": [
         {

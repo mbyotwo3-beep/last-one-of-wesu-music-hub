@@ -32,6 +32,7 @@ export interface PoolAlbum {
   id: string;
   title?: string | null;
   cover_url?: string | null;
+  resolved_cover_url?: string | null;
   price?: number | null;
   artist?: { name?: string | null } | null;
 }
@@ -40,6 +41,7 @@ export interface PoolSong {
   id: string;
   title?: string | null;
   cover_url?: string | null;
+  resolved_cover_url?: string | null;
   price?: number | null;
   artist?: { name?: string | null } | null;
 }
@@ -53,6 +55,7 @@ export interface PoolSlide {
   imageUrl: string;
   /** Storage bucket the imageUrl path lives in. Defaults to "album-art" for catalogue items. */
   imageBucket: "album-art" | "hero-images";
+  resolvedImageUrl?: string;
   ctaText: string;
   ctaLink: string;
   gradient?: string;
@@ -96,6 +99,7 @@ export function buildHeroPool(albums: PoolAlbum[], songs: PoolSong[]): PoolSlide
       title: a.title?.trim() || "Untitled album",
       description: artistName(a.artist) ?? "Wesu+",
       imageUrl: a.cover_url ?? "",
+      resolvedImageUrl: a.resolved_cover_url || undefined,
       imageBucket: "album-art",
       ctaText: "Open Album",
       ctaLink: `/albums/${a.id}`,
@@ -114,6 +118,7 @@ export function buildHeroPool(albums: PoolAlbum[], songs: PoolSong[]): PoolSlide
       title: s.title?.trim() || "Untitled song",
       description: artistName(s.artist) ?? "Wesu+",
       imageUrl: s.cover_url ?? "",
+      resolvedImageUrl: s.resolved_cover_url || undefined,
       imageBucket: "album-art",
       // A free song must not invite a purchase that costs nothing, and a paid
       // one must say so before the tap, not after.

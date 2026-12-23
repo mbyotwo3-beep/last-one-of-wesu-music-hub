@@ -92,7 +92,7 @@ function isImmutableAsset(url) {
 // HTTP cache. Public bucket URLs and the app-kept URL mirror in
 // localStorage (storage-url.ts) make the same URL come back after a
 // reload — so the service worker can serve the bytes itself, cache-first.
-const IMAGE_EXT = /\.(png|jpe?g|webp|gif|avif|svg)$/i;
+const IMAGE_EXT = /\.(png|jpe?g|webp|gif|avif|svg|bmp)$/i;
 const IMAGE_CACHE_MAX = 300;
 
 function isCacheableImageUrl(url) {

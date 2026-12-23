@@ -37,7 +37,9 @@ async function assertStaff(supabase: any, userId: string) {
 }
 
 // ─── Public: fetch all active carousels with their items ─────
+let carouselCache: { at: number; data: Carousel[] } | null = null;
 export const getActiveCarousels = createServerFn({ method: "GET" }).handler(async () => {
+  if (carouselCache && Date.now() - carouselCache.at < 60_000) return carouselCache.data;
   const { getPublicSupabase } = await import("./supabase-public.server");
   const supabase = getPublicSupabase();
   const { data, error } = await supabase
@@ -47,10 +49,12 @@ export const getActiveCarousels = createServerFn({ method: "GET" }).handler(asyn
     .order("position", { ascending: true });
   if (error) throw new Error(error.message);
   // Sort items by position within each carousel
-  return (data ?? []).map((c: any) => ({
+  const out = (data ?? []).map((c: any) => ({
     ...c,
     items: (c.items ?? []).sort((a: CarouselItem, b: CarouselItem) => a.position - b.position),
   })) as Carousel[];
+  carouselCache = { at: Date.now(), data: out };
+  return out;
 });
 
 // ─── Staff: fetch ALL carousels (including inactive) with items ─

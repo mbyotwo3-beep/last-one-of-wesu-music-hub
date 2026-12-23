@@ -214,6 +214,7 @@ function HomePage() {
         title: slide.title,
         description: slide.description,
         imageUrl: slide.image_url,
+        resolvedImageUrl: (slide as any).resolved_image_url || undefined,
         videoUrl: slide.video_url || undefined,
         ctaText: slide.cta_text,
         ctaLink: slide.cta_link,

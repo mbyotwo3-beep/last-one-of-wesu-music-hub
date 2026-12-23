@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { ChevronLeft, ChevronRight, Play, Pause, ExternalLink } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { resolveImageUrl, peekImageUrl, invalidateImageUrl } from "@/lib/storage-url";
+import { variantPath } from "@/lib/image-variants";
 import { useIsNative, useIsMobile } from "@/hooks/use-platform";
 import { sameOriginAppPath } from "@/lib/external-url";
 import { currentConnection, shouldAutoRotateHero } from "@/lib/network-conditions";
@@ -21,6 +22,8 @@ export interface HeroSlide {
   /** Admin-chosen target: "_self" (same tab) or "_blank" (new tab / in-app). */
   ctaTarget?: string;
   gradient?: string;
+  /** Server-signed image URL: present in SSR HTML so LCP is discoverable. */
+  resolvedImageUrl?: string;
 }
 
 export type HeroCtaMode = "spa" | "same-tab" | "new-tab" | "in-app";
@@ -97,11 +100,13 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
   const [signedUrls, setSignedUrls] = useState<Map<string, string>>(() => {
     const map = new Map<string, string>();
     for (const slide of slides) {
-      if (/^(https?:|data:|blob:)/i.test(slide.imageUrl)) {
+      if (slide.resolvedImageUrl) {
+        map.set(slide.id, slide.resolvedImageUrl);
+      } else if (/^(https?:|data:|blob:)/i.test(slide.imageUrl)) {
         map.set(slide.id, slide.imageUrl);
       } else {
         const bucket = slide.imageBucket ?? "hero-images";
-        const cached = peekImageUrl(bucket, slide.imageUrl);
+        const cached = peekImageUrl(bucket, variantPath(slide.imageUrl, 1600));
         if (cached) map.set(slide.id, cached);
       }
     }
@@ -211,13 +216,16 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
           }
 
           const bucket = slide.imageBucket ?? "hero-images";
+          // Wide WebP variant; signer falls back to the original until the
+          // variant exists (backfill), so this never 404s.
+          const heroPath = variantPath(slide.imageUrl, 1600);
 
           // Try the in-memory cache first (avoids a network round-trip)
-          const cached = peekImageUrl(bucket, slide.imageUrl);
+          const cached = peekImageUrl(bucket, heroPath);
           if (cached) return [slide.id, cached] as const;
 
           try {
-            const url = await resolveImageUrl(bucket, slide.imageUrl);
+            const url = await resolveImageUrl(bucket, heroPath);
             return [slide.id, url || ""] as const;
           } catch (e) {
             console.error("Failed to resolve hero carousel image:", slide.imageUrl, e);
@@ -307,6 +315,10 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
     <>
       {slides.map((slide, idx) => {
         const isCurrent = idx === currentIndex;
+        // Only current + next slide paint: rendering every slide layer
+        // downloaded every banner up front (PageSpeed: duplicated MBs).
+        const isNext = idx === (currentIndex + 1) % slides.length;
+        if (!isCurrent && !isNext) return null;
         // Only absolute URLs (signed, external) may be painted. A raw
         // storage path in background-image resolves against the SITE root
         // and 404s on every page load; until the signed URL arrives the
@@ -334,18 +346,27 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
                 <div className="absolute inset-0 bg-black/60" />
               </div>
             ) : (
-              <div
-                className="absolute inset-0"
-                style={
-                  paintable
-                    ? {
-                        backgroundImage: `url(${signedUrl})`,
-                        backgroundSize: "cover",
-                        backgroundPosition: bgPosition,
-                      }
-                    : undefined
-                }
-              >
+              // Real <img>, not a CSS background: discoverable by the
+              // preload scanner, fetchpriority=high on the LCP slide
+              // (PageSpeed LCP request discovery fix, 23 Dec).
+              <div className="absolute inset-0">
+                {paintable ? (
+                  <img
+                    src={signedUrl}
+                    alt=""
+                    width={1600}
+                    height={667}
+                    loading={isCurrent ? "eager" : "lazy"}
+                    fetchPriority={isCurrent ? "high" : "low"}
+                    decoding="async"
+                    className="absolute inset-0 h-full w-full object-cover"
+                    style={{ objectPosition: bgPosition }}
+                    onError={() => {
+                      const bucket = slide.imageBucket ?? "hero-images";
+                      invalidateImageUrl(bucket, variantPath(slide.imageUrl, 1600));
+                    }}
+                  />
+                ) : null}
                 <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/50 to-transparent" />
               </div>
             )}
