@@ -75,6 +75,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--fix-metadata", action="store_true",
+                    help="also rewrite originals' Cache-Control metadata (copy onto itself); "
+                         "R2 may ignore response-cache-control on presigned GETs")
     args = ap.parse_args()
     if not os.environ.get("R2_ACCESS_KEY_ID") or not os.environ.get("R2_SECRET_ACCESS_KEY"):
         sys.exit("Set R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY (Vercel env values) first.")
@@ -112,6 +115,18 @@ def main():
                         body, {"content-type": "image/webp",
                                "cache-control": "public, max-age=31536000, immutable"})
                     print(f"  w{w}: {len(body)//1024}KiB")
+                if args.fix_metadata:
+                    # HEAD for content-type, then CopyObject REPLACE metadata.
+                    url = f"{ENDPOINT}/{BUCKET}/" + urllib.parse.quote(key)
+                    r = urllib.request.Request(url, method="HEAD", headers=sign("HEAD", url))
+                    with urllib.request.urlopen(r, timeout=30) as resp:
+                        ctype = resp.headers.get("content-type") or "application/octet-stream"
+                    req("PUT", url, b"", {
+                        "x-amz-copy-source": f"/{BUCKET}/" + urllib.parse.quote(key),
+                        "x-amz-metadata-directive": "REPLACE",
+                        "content-type": ctype,
+                        "cache-control": "public, max-age=31536000, immutable"})
+                    print("  metadata cache-control rewritten")
                 done += 1
             except Exception as e:  # keep going; originals untouched
                 failed += 1; print(f"  FAILED {key}: {e}")

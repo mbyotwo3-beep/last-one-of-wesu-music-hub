@@ -127,13 +127,25 @@ export function buildHeroPool(albums: PoolAlbum[], songs: PoolSong[]): PoolSlide
     });
   }
 
+  // Cap + dedupe by artwork: up to ~40 slides (same cover via album and
+  // its tracks) competed with the LCP slide (PageSpeed 23 Dec).
+  const seenArt = new Set<string>();
+  const dedupe = (arr: PoolSlide[]) => arr.filter((s) => {
+    const k = s.imageUrl || s.id;
+    if (seenArt.has(k)) return false;
+    seenArt.add(k); return true;
+  });
+  const albumsD = dedupe(albumSlides);
+  const songsD = dedupe(songSlides);
+  albumSlides.length = 0; albumSlides.push(...albumsD);
+  songSlides.length = 0; songSlides.push(...songsD);
   const out: PoolSlide[] = [];
   const longer = Math.max(albumSlides.length, songSlides.length);
   for (let i = 0; i < longer; i++) {
     if (i < albumSlides.length) out.push(albumSlides[i]);
     if (i < songSlides.length) out.push(songSlides[i]);
   }
-  return out;
+  return out.slice(0, 8);
 }
 
 /**

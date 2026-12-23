@@ -9,6 +9,7 @@ import {
   storeArtworkGradient,
 } from "@/lib/artwork-color";
 import { peekImageUrl, resolveImageUrl, type ImageBucket } from "@/lib/storage-url";
+import { variantPath } from "@/lib/image-variants";
 
 /**
  * The gradient behind a cover: the real one when the artwork can be sampled,
@@ -21,7 +22,11 @@ import { peekImageUrl, resolveImageUrl, type ImageBucket } from "@/lib/storage-u
  * later — the flash this work exists to remove. The hash is instant, sided
  * with the server, and only ever REFINED, never reversed to grey.
  */
-export function useArtworkGradient(bucket: ImageBucket, path?: string | null): { css: string } {
+export function useArtworkGradient(
+  bucket: ImageBucket,
+  path?: string | null,
+  opts: { sample?: boolean } = {},
+): { css: string } {
   const fallbackKey = `${bucket}:${path ?? ""}`;
   const [css, setCss] = useState<string>(() => gradientFromHue(hashHue(fallbackKey)));
   const [seenKey, setSeenKey] = useState(fallbackKey);
@@ -31,11 +36,17 @@ export function useArtworkGradient(bucket: ImageBucket, path?: string | null): {
   }
 
   useEffect(() => {
-    if (!path) return;
+    // PageSpeed 23 Dec: sampling every shelf cover fetched each cover a
+    // SECOND time (CORS Image vs no-cors <img> = separate cache entries),
+    // eagerly, defeating lazy loading — the duplicated 7MB BMP. Shelf
+    // covers keep the instant hash gradient; only large surfaces
+    // (Now Playing) opt into sampling, of the w400 variant, at idle.
+    if (!path || !opts.sample) return;
     let cancelled = false;
-
-    (async () => {
-      const url = peekImageUrl(bucket, path) ?? (await resolveImageUrl(bucket, path));
+    let idleId: number | undefined;
+    const start = () => { void (async () => {
+      const vpath = /^(https?:|data:|blob:)/i.test(path) ? path : variantPath(path, 400);
+      const url = peekImageUrl(bucket, vpath) ?? (await resolveImageUrl(bucket, vpath));
       if (cancelled || !url) return;
 
       // A previous mount may already have sampled this artwork.
@@ -48,12 +59,18 @@ export function useArtworkGradient(bucket: ImageBucket, path?: string | null): {
       const dominant = await extractDominantColor(url);
       if (!dominant || cancelled) return;
       setCss(storeArtworkGradient(url, gradientFromColor(dominant)));
-    })();
-
+    })(); };
+    const ric = (window as any).requestIdleCallback as ((cb: () => void, o?: any) => number) | undefined;
+    if (typeof ric === "function") idleId = ric(start, { timeout: 3000 });
+    else idleId = window.setTimeout(start, 600);
     return () => {
       cancelled = true;
+      if (idleId !== undefined) {
+        const cic = (window as any).cancelIdleCallback as ((id: number) => void) | undefined;
+        if (typeof cic === "function") cic(idleId); else window.clearTimeout(idleId);
+      }
     };
-  }, [bucket, path]);
+  }, [bucket, path, opts.sample]);
 
   return { css };
 }

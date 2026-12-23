@@ -74,7 +74,7 @@ export function NowPlayingSheet() {
   // The ambient colour MUST be claimed before the `!track` guard below:
   // hooks cannot move behind an early return, and this sheet unmounts its
   // content when nothing is playing but stays mounted itself.
-  const { css: ambientCss } = useArtworkGradient("album-art", track?.coverUrl);
+  const { css: ambientCss } = useArtworkGradient("album-art", track?.coverUrl, { sample: true });
 
   const touchStartY = useRef(0);
   const touchCurrentY = useRef(0);

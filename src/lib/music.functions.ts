@@ -694,7 +694,7 @@ export const getHomeDiscover = createServerFn({ method: "GET" }).handler(async (
     const rows = [...(featured.data ?? []), ...(albums.data ?? []), ...(trending.data ?? []), ...(newest.data ?? [])] as any[];
     await Promise.all(rows.map(async (r) => {
       if (r?.cover_url && !/^(https?:|data:|blob:)/i.test(r.cover_url)) {
-        r.resolved_cover_url = await signMediaUrl("album-art", variantPath(r.cover_url, 800), { expiresIn: 3600 }).catch(() => undefined);
+        r.resolved_cover_url = await signMediaUrl("album-art", variantPath(r.cover_url, 800), { expiresIn: 604800, cacheTtlMs: 6 * 24 * 3600 * 1000 }).catch(() => undefined);
       }
     }));
   } catch { /* client resolution remains the fallback */ }

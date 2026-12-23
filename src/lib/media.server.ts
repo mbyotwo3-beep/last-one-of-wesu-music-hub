@@ -7,18 +7,18 @@ import { isR2Configured, r2Exists, r2Put, r2SignedGetUrl, type MediaBucket } fro
  * Supabase Storage before the switch are lazily copied into R2 the first time
  * they are requested, so nothing 404s during the transition.
  */
-const signedCache = new Map<string, { url: string; at: number }>();
+const signedCache = new Map<string, { url: string; at: number; ttl: number }>();
 const existsCache = new Map<string, { ok: boolean; at: number }>();
 const SIGN_TTL_MS = 50 * 60 * 1000;
 
 export async function signMediaUrl(
   bucket: MediaBucket,
   path: string,
-  opts: { expiresIn?: number; download?: string } = {},
+  opts: { expiresIn?: number; download?: string; cacheTtlMs?: number } = {},
 ): Promise<string> {
   const cacheKey = `${bucket}:${path}:${opts.download ?? ""}`;
   const hit = signedCache.get(cacheKey);
-  if (hit && Date.now() - hit.at < SIGN_TTL_MS) return hit.url;
+  if (hit && Date.now() - hit.at < hit.ttl) return hit.url;
   let url: string;
   if (isR2Configured()) {
     const eKey = `${bucket}:${path}`;
@@ -50,7 +50,7 @@ export async function signMediaUrl(
     url = await signSupabaseUrl(bucket, path, opts);
   }
   if (signedCache.size > 2000) signedCache.clear();
-  signedCache.set(cacheKey, { url, at: Date.now() });
+  signedCache.set(cacheKey, { url, at: Date.now(), ttl: opts.cacheTtlMs ?? SIGN_TTL_MS });
   return url;
 }
 
@@ -118,11 +118,12 @@ export async function deleteStoredMedia(bucket: MediaBucket, path: string): Prom
   // Ignore external full URLs
   if (/^https?:\/\//i.test(path)) return;
 
-  // 1. Delete from R2 if configured
+  // 1. Delete from R2 if configured (original + WebP variants)
   if (isR2Configured()) {
     try {
       const { r2Delete } = await import("./r2.server");
       await r2Delete(bucket, path);
+      await Promise.allSettled([400, 800, 1600].map((w) => r2Delete(bucket, `${path}.w${w}.webp`)));
     } catch (err) {
       console.warn(`[Storage Cleanup] Failed to delete ${path} from R2 bucket ${bucket}:`, err);
     }

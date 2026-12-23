@@ -21,7 +21,7 @@ const inflight = new Map<string, Promise<string>>();
 // next launch resolves covers synchronously — and the service worker's
 // image cache serves the bytes without touching the network at all.
 const IMAGE_URL_STORE_KEY = "wesu:image-url-cache";
-const IMAGE_URL_TTL_MS = 50 * 60 * 1000;
+const IMAGE_URL_TTL_MS = 6 * 24 * 60 * 60 * 1000; // below 7-day cover signature
 const IMAGE_URL_PERSIST_MAX = 250;
 
 const cachedAt = new Map<string, number>();

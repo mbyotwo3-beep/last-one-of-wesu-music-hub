@@ -53,7 +53,7 @@
 const VERSION = "v8";
 const SHELL_CACHE = `wesu-shell-${VERSION}`;
 const ASSET_CACHE = `wesu-assets-${VERSION}`;
-const IMAGE_CACHE = `wesu-images-${VERSION}`;
+const IMAGE_CACHE = "wesu-images-v1"; // decoupled: shell bumps must not wipe covers
 // Retained audio survives shell version bumps (its own version, bumped only
 // when the media entry format changes) — a web deploy must not wipe every
 // listener's cached bought songs.
@@ -557,7 +557,7 @@ async function purgeMediaTrack(trackId, userId) {
 }
 
 // --- cover art: signature-stripped key + stale-while-revalidate ------------
-const SIGNATURE_PARAM = /^(x-amz-|x-goog-|token$|signature$|expires$|awsaccesskeyid$|key-pair-id$|policy$)/i;
+const SIGNATURE_PARAM = /^(x-amz-|x-goog-|response-|token$|signature$|expires$|awsaccesskeyid$|key-pair-id$|policy$)/i;
 
 function normalizeCoverCacheKey(rawUrl) {
   try {

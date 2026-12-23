@@ -49,7 +49,7 @@ const checks = [
   {
     name: "the now-playing room colour comes from the artwork, cross-faded",
     ok:
-      /useArtworkGradient\("album-art", track\?\.coverUrl\)/.test(sheet) &&
+      /useArtworkGradient\("album-art", track\?\.coverUrl, \{ sample: true \}\)/.test(sheet) &&
       /GradientFader/.test(sheet) &&
       !/1a1a2e/.test(sheet),
     why:

@@ -177,7 +177,7 @@ describe("image url cache", () => {
     expect(second.peekImageUrl("hero-images", "slides/banner.jpg")).toBe("https://signed/hero");
   });
 
-  it("ignores expired persisted URLs (server signature is 60 min)", async () => {
+  it("ignores expired persisted URLs (cover signature is 7 days)", async () => {
     const first = await import("@/lib/storage-url");
     first.__setBatchSigner(async (items) => ({ urls: {} }));
     // Seed an aged entry directly.
@@ -185,7 +185,7 @@ describe("image url cache", () => {
       "wesu:image-url-cache",
       JSON.stringify({
         v: 1,
-        entries: [{ k: "album-art:old.jpg", url: "https://signed/old", at: Date.now() - 55 * 60 * 1000 }],
+        entries: [{ k: "album-art:old.jpg", url: "https://signed/old", at: Date.now() - 7 * 24 * 60 * 60 * 1000 }],
       }),
     );
 

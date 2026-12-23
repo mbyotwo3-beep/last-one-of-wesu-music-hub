@@ -56,7 +56,7 @@ export const getActiveHeroSlides = createServerFn({ method: "GET" }).handler(asy
     const { variantPath } = await import("./image-variants");
     await Promise.all(slides.map(async (s) => {
       if (s.image_url && !/^(https?:|data:|blob:)/i.test(s.image_url)) {
-        s.resolved_image_url = await signMediaUrl("hero-images", variantPath(s.image_url, 1600), { expiresIn: 3600 }).catch(() => undefined);
+        s.resolved_image_url = await signMediaUrl("hero-images", variantPath(s.image_url, 1600), { expiresIn: 604800, cacheTtlMs: 6 * 24 * 3600 * 1000 }).catch(() => undefined);
       }
     }));
   } catch { /* client resolution remains the fallback */ }

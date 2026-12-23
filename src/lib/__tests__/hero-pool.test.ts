@@ -73,7 +73,7 @@ describe("buildHeroPool content", () => {
     expect(pool[0].kind).toBe("album");
     expect(pool[1].kind).toBe("song");
     expect(pool[2].kind).toBe("song");
-    expect(pool.length).toBe(19);
+    expect(pool.length).toBe(8); // capped: hero must not download ~40 banners (PageSpeed 23 Dec)
   });
 
   it("still works when there are only songs", () => {
@@ -95,7 +95,7 @@ describe("buildHeroPool content", () => {
   });
 
   it("keeps a song and an album that share an id", () => {
-    const pool = buildHeroPool([album("same")], [song("same")]);
+    const pool = buildHeroPool([album("same")], [song("same", { cover_url: "cover-other.jpg" })]);
     expect(pool).toHaveLength(2);
   });
 

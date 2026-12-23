@@ -102,7 +102,7 @@ export const signImageUrls = createServerFn({ method: "POST" })
     const entries = await Promise.all(
       clean.map(async ({ bucket, path }) => {
         try {
-          const url = await signMediaUrl(bucket, path, { expiresIn: 3600 });
+          const url = await signMediaUrl(bucket, path, { expiresIn: 604800, cacheTtlMs: 6 * 24 * 3600 * 1000 });
           return [`${bucket}:${path}`, url] as const;
         } catch {
           return [`${bucket}:${path}`, null] as const;
@@ -128,7 +128,7 @@ export const signImageUrl = createServerFn({ method: "POST" })
     }
     const { signMediaUrl } = await import("./media.server");
     // Use public URL instead of signed URL to support multiple domains
-    return { url: await signMediaUrl(data.bucket, data.path, { expiresIn: 3600 }) };
+    return { url: await signMediaUrl(data.bucket, data.path, { expiresIn: 604800, cacheTtlMs: 6 * 24 * 3600 * 1000 }) };
   });
 
 /** Delete an image media object from storage to save storage space (photos only). */
