@@ -9,6 +9,15 @@ import {
 } from "@/lib/storage-url";
 import { variantPath } from "@/lib/image-variants";
 
+/** Run after first paint settles; never compete with LCP/signer batch. */
+function deferIdle(fn: () => void) {
+  if (typeof window !== "undefined" && "requestIdleCallback" in window) {
+    (window as any).requestIdleCallback(fn, { timeout: 3000 });
+  } else {
+    setTimeout(fn, 1500);
+  }
+}
+
 interface Props {
   bucket: ImageBucket;
   path?: string | null;
@@ -76,25 +85,38 @@ export function StorageImage({ bucket, path, alt, className, loading: requestedL
     if (cached) {
       setUrl(cached);
       setIsLoading(false);
-      // Still fetch the 800w candidate for retina/large tiles.
+      // 800w candidate for retina/large tiles, at idle only: resolving it
+      // immediately doubled signer batch size and competed with LCP.
       if (path800 && path800 !== path400) {
-        resolveImageUrl(bucket, path800).then((u800) => {
-          if (!cancel && u800 && u800 !== cached) setSrcSet(`${cached} 400w, ${u800} 800w`);
-        }).catch(() => {});
+        deferIdle(() => {
+          if (cancel) return;
+          resolveImageUrl(bucket, path800).then((u800) => {
+            if (!cancel && u800 && u800 !== cached) setSrcSet(`${cached} 400w, ${u800} 800w`);
+          }).catch(() => {});
+        });
       }
       return;
     }
 
     setIsLoading(true);
-    Promise.all([
-      resolveImageUrl(bucket, path400 as string),
-      path800 && path800 !== path400 ? resolveImageUrl(bucket, path800).catch(() => null) : Promise.resolve(null),
-    ])
-      .then(([u, u800]) => {
-        if (!cancel) {
-          setUrl(u);
-          if (u && u800 && u800 !== u) setSrcSet(`${u} 400w, ${u800} 800w`);
-          setIsLoading(false);
+    // Paint on the w400 resolve alone. Gating first paint on BOTH variants
+    // (Promise.all) made every cover wait for the slowest signer call and
+    // doubled batch size (43 covers = 86 signs, overflowing the 100 cap
+    // into a second serial batch). w800 upgrades srcSet in the background.
+    resolveImageUrl(bucket, path400 as string)
+      .then((u) => {
+        if (cancel) return;
+        setUrl(u);
+        setIsLoading(false);
+        if (u && path800 && path800 !== path400) {
+          deferIdle(() => {
+            if (cancel) return;
+            resolveImageUrl(bucket, path800)
+              .then((u800) => {
+                if (!cancel && u800 && u800 !== u) setSrcSet(`${u} 400w, ${u800} 800w`);
+              })
+              .catch(() => {});
+          });
         }
       })
       .catch(() => {

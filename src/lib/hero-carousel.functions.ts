@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { createSwrCache } from "./swr-cache";
 
 // ─── Types ───────────────────────────────────────────────────
 export type HeroLinkTarget = "_self" | "_blank";
@@ -35,11 +36,14 @@ async function assertStaff(supabase: any, userId: string) {
 }
 
 // ─── Public: fetch all active hero slides ─────
-let heroCache: { at: number; data: HeroCarouselSlide[] } | null = null;
-export const getActiveHeroSlides = createServerFn({ method: "GET" }).handler(async () => {
-  // Public catalogue data: 60s in-memory cache cuts SSR TTFB on warm
-  // instances (PageSpeed document latency 760ms, 23 Dec).
-  if (heroCache && Date.now() - heroCache.at < 60_000) return heroCache.data;
+// Public catalogue data: SWR (60s fresh, 10min stale) cuts SSR TTFB and
+// no visitor pays the reload after expiry.
+const heroCache = createSwrCache<HeroCarouselSlide[]>(60_000, 10 * 60_000);
+export const getActiveHeroSlides = createServerFn({ method: "GET" }).handler(async () =>
+  heroCache.get(loadActiveHeroSlides),
+);
+
+async function loadActiveHeroSlides(): Promise<HeroCarouselSlide[]> {
   const { getPublicSupabase } = await import("./supabase-public.server");
   const supabase = getPublicSupabase();
   const { data, error } = await (supabase as any)
@@ -54,15 +58,19 @@ export const getActiveHeroSlides = createServerFn({ method: "GET" }).handler(asy
   try {
     const { signMediaUrl } = await import("./media.server");
     const { variantPath } = await import("./image-variants");
-    await Promise.all(slides.map(async (s) => {
-      if (s.image_url && !/^(https?:|data:|blob:)/i.test(s.image_url)) {
-        s.resolved_image_url = await signMediaUrl("hero-images", variantPath(s.image_url, 1600), { expiresIn: 604800, cacheTtlMs: 6 * 24 * 3600 * 1000 }).catch(() => undefined);
-      }
-    }));
+    // Only the LCP slide (+ next) needs an SSR URL; the rest resolve
+    // client-side. Time-boxed so signing never holds TTFB hostage.
+    await Promise.race([
+      Promise.all(slides.slice(0, 2).map(async (s) => {
+        if (s.image_url && !/^(https?:|data:|blob:)/i.test(s.image_url)) {
+          s.resolved_image_url = await signMediaUrl("hero-images", variantPath(s.image_url, 1600), { expiresIn: 604800, cacheTtlMs: 6 * 24 * 3600 * 1000 }).catch(() => undefined);
+        }
+      })),
+      new Promise((resolve) => setTimeout(resolve, 300)),
+    ]);
   } catch { /* client resolution remains the fallback */ }
-  heroCache = { at: Date.now(), data: slides };
   return slides;
-});
+}
 
 // ─── Staff: fetch ALL hero slides (including inactive) ─
 export const getAllHeroSlides = createServerFn({ method: "GET" })

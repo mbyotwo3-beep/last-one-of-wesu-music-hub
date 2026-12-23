@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { optionalSupabaseAuth, requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { getPublicSupabase } from "./supabase-public.server";
 import { normalizeGenre } from "./genres";
+import { createSwrCache } from "./swr-cache";
 
 // ---------- Featured / Trending / New releases ----------
 
@@ -603,11 +604,15 @@ export const getTopSongsByGenres = createServerFn({ method: "GET" }).handler(asy
  * Everything the desktop home needs in ONE call: hero, new, trending, top artists,
  * recent albums, editorial playlists, and up to 3 mood shelves keyed by top genres.
  */
-let homeDiscoverCache: { at: number; data: any } | null = null;
-export const getHomeDiscover = createServerFn({ method: "GET" }).handler(async () => {
-  // Public catalogue payload, identical for every visitor: 60s cache so
-  // SSR TTFB stops paying ~10 Supabase round-trips per request.
-  if (homeDiscoverCache && Date.now() - homeDiscoverCache.at < 60_000) return homeDiscoverCache.data;
+// Public catalogue payload, identical for every visitor: SWR cache
+// (60s fresh, 10min stale) so SSR TTFB stops paying ~10 Supabase
+// round-trips per request — and no visitor pays them after expiry either.
+const homeDiscoverCache = createSwrCache<any>(60_000, 10 * 60_000);
+export const getHomeDiscover = createServerFn({ method: "GET" }).handler(async () =>
+  homeDiscoverCache.get(loadHomeDiscover),
+);
+
+async function loadHomeDiscover() {
   const supabase = getPublicSupabase();
   const [featured, newest, trending, artists, albums, playlists, genreRows] = await Promise.all([
     supabase
@@ -686,17 +691,33 @@ export const getHomeDiscover = createServerFn({ method: "GET" }).handler(async (
     }),
   );
 
-  // Server-sign hero-pool covers (w800 variant, original fallback in the
-  // signer) so the fallback hero LCP image is in SSR HTML too.
+  // Server-sign ONLY the hero-pool head (w800 variant) so the fallback
+  // hero LCP image is in SSR HTML. Signing all ~40 shelf rows here put 40
+  // signer resolutions in front of TTFB on every cold instance (23 Dec
+  // regression); shelves resolve client-side in one batch. Deduped by
+  // cover, capped at the 8-slide hero pool, and time-boxed: a slow signer
+  // must never hold the home payload hostage — unresolved covers simply
+  // fall back to client resolution.
   try {
     const { signMediaUrl } = await import("./media.server");
     const { variantPath } = await import("./image-variants");
-    const rows = [...(featured.data ?? []), ...(albums.data ?? []), ...(trending.data ?? []), ...(newest.data ?? [])] as any[];
-    await Promise.all(rows.map(async (r) => {
+    const rows = [...(featured.data ?? []), ...(albums.data ?? [])] as any[];
+    const byCover = new Map<string, any[]>();
+    for (const r of rows) {
       if (r?.cover_url && !/^(https?:|data:|blob:)/i.test(r.cover_url)) {
-        r.resolved_cover_url = await signMediaUrl("album-art", variantPath(r.cover_url, 800), { expiresIn: 604800, cacheTtlMs: 6 * 24 * 3600 * 1000 }).catch(() => undefined);
+        const list = byCover.get(r.cover_url) ?? [];
+        list.push(r);
+        byCover.set(r.cover_url, list);
       }
-    }));
+    }
+    const head = [...byCover.entries()].slice(0, 8);
+    await Promise.race([
+      Promise.all(head.map(async ([cover, owners]) => {
+        const url = await signMediaUrl("album-art", variantPath(cover, 800), { expiresIn: 604800, cacheTtlMs: 6 * 24 * 3600 * 1000 }).catch(() => undefined);
+        if (url) for (const r of owners) r.resolved_cover_url = url;
+      })),
+      new Promise((resolve) => setTimeout(resolve, 300)),
+    ]);
   } catch { /* client resolution remains the fallback */ }
 
   const out = {
@@ -729,9 +750,8 @@ export const getHomeDiscover = createServerFn({ method: "GET" }).handler(async (
       .sort((a, b) => b[1] - a[1])
       .map(([g]) => g),
   };
-  homeDiscoverCache = { at: Date.now(), data: out };
   return out;
-});
+}
 
 /**
  * Personalized "For You" data for the signed-in listener.

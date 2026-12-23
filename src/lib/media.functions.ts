@@ -99,8 +99,10 @@ export const signImageUrls = createServerFn({ method: "POST" })
       )
       .slice(0, 100);
     const { signMediaUrl } = await import("./media.server");
+    // Same cover appears on several shelves: sign each unique path once.
+    const unique = [...new Map(clean.map((it) => [`${it.bucket}:${it.path}`, it])).values()];
     const entries = await Promise.all(
-      clean.map(async ({ bucket, path }) => {
+      unique.map(async ({ bucket, path }) => {
         try {
           const url = await signMediaUrl(bucket, path, { expiresIn: 604800, cacheTtlMs: 6 * 24 * 3600 * 1000 });
           return [`${bucket}:${path}`, url] as const;

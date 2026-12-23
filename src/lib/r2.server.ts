@@ -107,14 +107,21 @@ export async function r2Delete(bucket: MediaBucket, path: string) {
   }
 }
 
-export async function r2Exists(bucket: MediaBucket, path: string) {
+/**
+ * true = present, false = definitively absent (404/403), null = unknown
+ * (timeout/network). Callers must not treat null as absent: a slow HEAD
+ * used to trigger a full Supabase download+copy in the signing path.
+ */
+export async function r2Exists(bucket: MediaBucket, path: string): Promise<boolean | null> {
   try {
     const res = await client().fetch(r2ObjectUrl(bucket, path), {
       method: "HEAD",
-      signal: AbortSignal.timeout(1200),
+      signal: AbortSignal.timeout(800),
     });
-    return res.ok;
+    if (res.ok) return true;
+    if (res.status === 404 || res.status === 403) return false;
+    return null;
   } catch {
-    return false;
+    return null;
   }
 }

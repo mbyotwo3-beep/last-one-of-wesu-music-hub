@@ -9,7 +9,19 @@ import { isR2Configured, r2Exists, r2Put, r2SignedGetUrl, type MediaBucket } fro
  */
 const signedCache = new Map<string, { url: string; at: number; ttl: number }>();
 const existsCache = new Map<string, { ok: boolean; at: number }>();
+const inflightSigns = new Map<string, Promise<string>>();
+const copyInflight = new Set<string>();
 const SIGN_TTL_MS = 50 * 60 * 1000;
+// Existence is a property of an immutable, timestamped object path: a
+// positive answer stays true for the life of the instance, and a missing
+// variant only appears when backfill runs — re-checking every 50 minutes
+// put an R2 HEAD (plus, before this fix, a Supabase download attempt) in
+// front of every cold cover sign. That was the signer bottleneck
+// (batch 5–13.5s live, 21 Dec; worse after variants: HEAD variant ->
+// download variant from Supabase -> HEAD original, per cover).
+const EXISTS_POSITIVE_TTL_MS = 24 * 60 * 60 * 1000;
+const EXISTS_NEGATIVE_TTL_MS = 6 * 60 * 60 * 1000;
+const VARIANT_RE = /\.w(400|800|1600)\.webp$/i;
 
 export async function signMediaUrl(
   bucket: MediaBucket,
@@ -19,39 +31,75 @@ export async function signMediaUrl(
   const cacheKey = `${bucket}:${path}:${opts.download ?? ""}`;
   const hit = signedCache.get(cacheKey);
   if (hit && Date.now() - hit.at < hit.ttl) return hit.url;
-  let url: string;
-  if (isR2Configured()) {
-    const eKey = `${bucket}:${path}`;
-    const eHit = existsCache.get(eKey);
-    const exists =
-      eHit && Date.now() - eHit.at < SIGN_TTL_MS
-        ? eHit.ok
-        : await r2Exists(bucket, path).then((ok) => {
-            existsCache.set(eKey, { ok, at: Date.now() });
-            return ok;
-          });
-    if (exists) {
-      url = await r2SignedGetUrl(bucket, path, opts);
-    } else {
-      const copied = await copyFromSupabase(bucket, path);
-      if (copied) {
-        existsCache.set(eKey, { ok: true, at: Date.now() });
-        url = await r2SignedGetUrl(bucket, path, opts);
-      } else if (/\.w(400|800|1600)\.webp$/i.test(path)) {
-        // Variant not backfilled yet: sign the original instead of a
-        // 404ing variant URL. Covers keep painting; bytes shrink once
-        // scripts/backfill-cover-variants.py has run.
-        url = await signMediaUrl(bucket, path.replace(/\.w(400|800|1600)\.webp$/i, ""), opts);
-      } else {
-        url = await signSupabaseUrl(bucket, path, opts);
+  // Stampede guard: SSR hero signing + client batch + duplicate shelf rows
+  // asking for the same cover in the same tick share ONE resolution.
+  const pending = inflightSigns.get(cacheKey);
+  if (pending) return pending;
+  const p = resolveSignedUrl(bucket, path, opts)
+    .then((url) => {
+      // LRU-ish eviction: clear-all re-colded every cover at once.
+      if (signedCache.size > 2000) {
+        for (const k of [...signedCache.keys()].slice(0, 500)) signedCache.delete(k);
       }
-    }
-  } else {
-    url = await signSupabaseUrl(bucket, path, opts);
+      // A variant request that fell back to the original must not be
+      // cached for days: once backfill creates the variant, signers
+      // should pick it up within minutes, not keep serving multi-MB
+      // originals for the 6-day signature TTL.
+      const isVariantFallback = VARIANT_RE.test(path) && !VARIANT_RE.test(url.split("?")[0]);
+      signedCache.set(cacheKey, {
+        url,
+        at: Date.now(),
+        ttl: isVariantFallback ? 10 * 60 * 1000 : (opts.cacheTtlMs ?? SIGN_TTL_MS),
+      });
+      return url;
+    })
+    .finally(() => inflightSigns.delete(cacheKey));
+  inflightSigns.set(cacheKey, p);
+  return p;
+}
+
+async function resolveSignedUrl(
+  bucket: MediaBucket,
+  path: string,
+  opts: { expiresIn?: number; download?: string; cacheTtlMs?: number },
+): Promise<string> {
+  if (!isR2Configured()) return signSupabaseUrl(bucket, path, opts);
+  const eKey = `${bucket}:${path}`;
+  const eHit = existsCache.get(eKey);
+  const eTtl = eHit?.ok ? EXISTS_POSITIVE_TTL_MS : EXISTS_NEGATIVE_TTL_MS;
+  // null = HEAD timed out / network error: unknown, NOT missing. Signing
+  // is local HMAC, so sign optimistically instead of treating a slow HEAD
+  // as absence and downloading the whole object from Supabase in-path.
+  const exists: boolean | null =
+    eHit && Date.now() - eHit.at < eTtl
+      ? eHit.ok
+      : await r2Exists(bucket, path).then((ok) => {
+          if (ok !== null) existsCache.set(eKey, { ok, at: Date.now() });
+          return ok;
+        });
+  if (exists !== false) return r2SignedGetUrl(bucket, path, opts);
+  if (VARIANT_RE.test(path)) {
+    // Variant not backfilled yet: sign the original immediately. Variants
+    // never existed in Supabase, so a copy attempt here is pure latency.
+    return signMediaUrl(bucket, path.replace(VARIANT_RE, ""), opts);
   }
-  if (signedCache.size > 2000) signedCache.clear();
-  signedCache.set(cacheKey, { url, at: Date.now(), ttl: opts.cacheTtlMs ?? SIGN_TTL_MS });
-  return url;
+  // Legacy object still only in Supabase: serve it from Supabase NOW and
+  // copy into R2 in the background. Blocking the sign on download+PUT of
+  // the whole file (a full song, for audio) is what made preview signing
+  // take seconds; the next request after the copy lands hits R2.
+  if (!copyInflight.has(eKey)) {
+    copyInflight.add(eKey);
+    void copyFromSupabase(bucket, path)
+      .then((copied) => {
+        if (copied) {
+          existsCache.set(eKey, { ok: true, at: Date.now() });
+          signedCache.delete(`${bucket}:${path}:`);
+        }
+      })
+      .catch(() => {})
+      .finally(() => copyInflight.delete(eKey));
+  }
+  return signSupabaseUrl(bucket, path, opts);
 }
 
 async function signSupabaseUrl(

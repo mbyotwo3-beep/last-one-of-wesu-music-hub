@@ -106,7 +106,7 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
         map.set(slide.id, slide.imageUrl);
       } else {
         const bucket = slide.imageBucket ?? "hero-images";
-        const cached = peekImageUrl(bucket, variantPath(slide.imageUrl, 1600));
+        const cached = peekImageUrl(bucket, variantPath(slide.imageUrl, bucket === "hero-images" ? 1600 : 800));
         if (cached) map.set(slide.id, cached);
       }
     }
@@ -210,6 +210,12 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
     const resolveAll = async () => {
       const entries = await Promise.all(
         slides.map(async (slide) => {
+          // SSR already signed this slide: keep that URL. Re-resolving it
+          // client-side (at a different variant width) wasted a signer
+          // round-trip per slide and replaced the LCP URL after paint.
+          if (slide.resolvedImageUrl) {
+            return [slide.id, slide.resolvedImageUrl] as const;
+          }
           // Already an absolute URL — use directly
           if (/^(https?:|data:|blob:)/i.test(slide.imageUrl)) {
             return [slide.id, slide.imageUrl] as const;
@@ -217,8 +223,10 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
 
           const bucket = slide.imageBucket ?? "hero-images";
           // Wide WebP variant; signer falls back to the original until the
-          // variant exists (backfill), so this never 404s.
-          const heroPath = variantPath(slide.imageUrl, 1600);
+          // variant exists (backfill), so this never 404s. Album-art only
+          // ever gets w400/w800 variants — asking for w1600 guaranteed a
+          // miss chain and a swap to the full-size original after paint.
+          const heroPath = variantPath(slide.imageUrl, bucket === "hero-images" ? 1600 : 800);
 
           // Try the in-memory cache first (avoids a network round-trip)
           const cached = peekImageUrl(bucket, heroPath);
@@ -235,7 +243,12 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
       );
 
       if (!cancelled) {
-        setSignedUrls(new Map(entries.filter(([, url]) => !!url) as [string, string][]));
+        // Merge, never replace: SSR/cached URLs already painting stay put.
+        setSignedUrls((prev) => {
+          const next = new Map(prev);
+          for (const [id, url] of entries) if (url) next.set(id, url);
+          return next;
+        });
       }
     };
 
@@ -363,7 +376,7 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
                     style={{ objectPosition: bgPosition }}
                     onError={() => {
                       const bucket = slide.imageBucket ?? "hero-images";
-                      invalidateImageUrl(bucket, variantPath(slide.imageUrl, 1600));
+                      invalidateImageUrl(bucket, variantPath(slide.imageUrl, bucket === "hero-images" ? 1600 : 800));
                     }}
                   />
                 ) : null}

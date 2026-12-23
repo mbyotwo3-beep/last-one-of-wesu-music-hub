@@ -687,8 +687,10 @@ self.addEventListener("fetch", (event) => {
           // 200 = normal; opaque = cross-origin <img>/CSS load, which is how
           // covers are requested. Both are safe to reuse for artwork.
           if (res && (res.status === 200 || res.type === "opaque")) {
+            // Clone synchronously, store in background: awaiting the
+            // cache-put delayed delivering the cover to the page.
             try {
-              await storeCover(cache, coverKey, res);
+              event.waitUntil(storeCover(cache, coverKey, res.clone()).catch(() => {}));
             } catch {
               /* quota or put rejection — the network response still returns */
             }
@@ -711,7 +713,9 @@ self.addEventListener("fetch", (event) => {
       (async () => {
         try {
           const res = await fetch(request);
-          await putShell(request, res);
+          try {
+            event.waitUntil(putShell(request, res.clone()));
+          } catch { /* shell cache is best-effort */ }
           event.waitUntil(deferredPrecache());
           return res;
         } catch (err) {
