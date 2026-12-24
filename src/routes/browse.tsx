@@ -177,7 +177,7 @@ export const Route = createFileRoute("/browse")({
 /** Shown while the shelves load, so Browse is never an empty black screen. */
 function BrowsePending() {
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className="bg-background">
       <div className="lg:max-w-[calc(100vw-16rem)] lg:ml-auto px-4 md:px-6 py-6 md:py-8 space-y-10">
         <header>
           <h1 className="text-3xl md:text-4xl font-bold tracking-tight">Browse</h1>
@@ -262,7 +262,7 @@ function BrowsePage() {
     recentAlbums.length === 0;
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className="bg-background">
       <div className="lg:max-w-[calc(100vw-16rem)] lg:ml-auto px-4 md:px-6 py-6 md:py-8 space-y-10">
         <header className="flex items-end justify-between flex-wrap gap-4">
           <div>

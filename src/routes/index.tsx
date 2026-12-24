@@ -247,8 +247,8 @@ function HomePage() {
     recentAlbums.length === 0;
 
   return (
-    <div className="min-h-screen bg-background pb-24">
-      <div className="max-w-7xl mx-auto px-4 md:px-6 py-6 md:py-8 space-y-10">
+    <div className="bg-background">
+      <div className="max-w-7xl mx-auto px-4 md:px-6 pt-3 pb-4 md:py-8 space-y-6 md:space-y-10">
         {/* Hero Carousel - Netlify-style with auto-rotation
              *
              * Two sources, and the admin always wins:
@@ -294,7 +294,7 @@ function HomePage() {
                  * arrive. A failed fetch draws its own retry surface instead.
                  */}
             {discoverLoading && !discoverData ? (
-              <div className="space-y-10">
+              <div className="space-y-6 md:space-y-10">
                 <SkeletonShelf count={6} />
                 <SkeletonShelf count={6} />
               </div>
