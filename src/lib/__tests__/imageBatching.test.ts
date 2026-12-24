@@ -27,6 +27,23 @@ describe("image URL batching", () => {
     }
   });
 
+  it("flushes a full shelf immediately without waiting the batch window", async () => {
+    const signer = vi.fn(async (items: { bucket: string; path: string }[]) => ({
+      urls: Object.fromEntries(
+        items.map((it) => [`${it.bucket}:${it.path}`, `signed://${it.path}`]),
+      ),
+    }));
+    __setBatchSigner(signer);
+
+    const paths = Array.from({ length: 40 }, (_, i) => `burst-${i}.jpg`);
+    const pending = paths.map((p) => resolveImageUrl("album-art", p));
+    // Signer already invoked synchronously at the flush threshold.
+    expect(signer).toHaveBeenCalledTimes(1);
+    expect(signer.mock.calls[0][0]).toHaveLength(32);
+    const results = await Promise.all(pending);
+    expect(results[39]).toBe("signed://burst-39.jpg");
+  });
+
   it("serves repeats from cache with zero signer calls", async () => {
     const signer = vi.fn(async (items: { bucket: string; path: string }[]) => ({
       urls: Object.fromEntries(

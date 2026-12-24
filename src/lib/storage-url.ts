@@ -87,6 +87,11 @@ let batchTimer: ReturnType<typeof setTimeout> | null = null;
 
 const BATCH_WINDOW_MS = 16;
 const BATCH_MAX_ITEMS = 100;
+// A home render burst queues ~40 covers in one tick. Waiting the full
+// window before the signer RPC even starts adds pure latency to first
+// paint; once a full shelf's worth is queued, flush immediately and let
+// the remainder ride the window in parallel.
+const BATCH_FLUSH_AT = 32;
 
 type BatchSigner = (items: { bucket: ImageBucket; path: string }[]) => Promise<{
   urls: Record<string, string | null>;
@@ -159,12 +164,30 @@ async function flushBatch(): Promise<void> {
 
 const isAbsolute = (v: string) => /^(https?:|data:|blob:)/i.test(v);
 
+// Deterministic CDN artwork (Apple-Music pattern): when a public R2 custom
+// domain is configured, cover URLs are pure string construction — zero
+// signer RPC in the paint path, CDN-cacheable forever. Unset (today):
+// signed-URL path below, unchanged. Set VITE_PUBLIC_ART_BASE to the public
+// domain once the bucket's artwork prefixes are public; audio stays signed.
+const PUBLIC_ART_BASE = (
+  (import.meta as { env?: Record<string, string | undefined> }).env
+    ?.VITE_PUBLIC_ART_BASE ?? ""
+).replace(/\/+$/, "");
+
+export function deterministicArtUrl(bucket: ImageBucket, path: string): string | null {
+  if (!PUBLIC_ART_BASE || isAbsolute(path)) return null;
+  const encoded = path.split("/").map(encodeURIComponent).join("/");
+  return `${PUBLIC_ART_BASE}/${bucket}/${encoded}`;
+}
+
 export async function resolveImageUrl(
   bucket: ImageBucket,
   path: string | null | undefined,
 ): Promise<string | null> {
   if (!path) return null;
   if (isAbsolute(path)) return path;
+  const deterministic = deterministicArtUrl(bucket, path);
+  if (deterministic) return deterministic;
   const key = `${bucket}:${path}`;
   const cached = cache.get(key);
   if (cached) return cached;
@@ -174,7 +197,15 @@ export async function resolveImageUrl(
     batchQueue.push({ bucket, path, key, resolve, reject });
   });
   inflight.set(key, p);
-  scheduleBatchFlush();
+  if (batchQueue.length >= BATCH_FLUSH_AT) {
+    if (batchTimer !== null) {
+      clearTimeout(batchTimer);
+      batchTimer = null;
+    }
+    void flushBatch();
+  } else {
+    scheduleBatchFlush();
+  }
   return p;
 }
 
@@ -182,7 +213,7 @@ export async function resolveImageUrl(
 export function peekImageUrl(bucket: ImageBucket, path: string | null | undefined) {
   if (!path) return null;
   if (isAbsolute(path)) return path;
-  return cache.get(`${bucket}:${path}`) ?? null;
+  return deterministicArtUrl(bucket, path) ?? cache.get(`${bucket}:${path}`) ?? null;
 }
 
 /** Drop any cached signed URL so the next resolve re-signs from scratch. */

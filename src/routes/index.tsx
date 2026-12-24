@@ -69,9 +69,17 @@ export const Route = createFileRoute("/")({
     // from snapshots instead (Spotify-style browsable cache). A null here is
     // that honest fallback, not a crash: the component gates the shelves on
     // data being present and offers a retry when the fetch failed.
+    // Shelves never gate TTFB: carousels are below the fold, so a cold
+    // carousel query gets 500ms of SSR time, then the client fills the
+    // shelf in (skeleton first, Apple-Music-style instant shell). The
+    // query keeps running server-side and warms the SWR cache either way.
+    const carouselsOrNull = Promise.race([
+      context.queryClient.ensureQueryData(carouselsQO).catch(() => null),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 500)),
+    ]);
     const [discover, carousels, hero] = await Promise.all([
       context.queryClient.ensureQueryData(discoverQO).catch(() => null),
-      context.queryClient.ensureQueryData(carouselsQO).catch(() => null),
+      carouselsOrNull,
       context.queryClient.ensureQueryData(heroQO).catch(() => null),
     ]);
     return { discover, carousels, hero };
