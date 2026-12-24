@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { Download, Smartphone, Share, X } from "lucide-react";
 
 import { useIsMobile, useIsNative } from "@/hooks/use-platform";
+import { PLAY_STORE_URL, currentDownloadPlatform } from "@/lib/app-download";
 
 /**
  * Getting the app onto someone's phone.
@@ -23,31 +24,17 @@ import { useIsMobile, useIsNative } from "@/hooks/use-platform";
  *
  * WHICH ROUTE, AND WHY
  *
- * Android phone: a real APK, because it is already built, signed and hosted.
- * iPhone: Safari does not install APKs and its PWA experience is weaker, so
- * "Add to Home Screen" is the honest instruction rather than a download button
- * that would fail.
+ * Android phone: the live Google Play listing (always the latest release).
+ * iPhone: "App coming soon for iOS" — no dead link, no APK.
  * Desktop: the site is already installable as an app (manifest + service worker),
  * so the prompt is offered instead of an APK that would be wrong for a Mac.
  */
 
-const APK_URL = "/wesuplus.apk";
-const APK_SIZE_MB = 7.4;
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 };
-
-/** iOS Safari is the only case where the button must describe manual steps. */
-function isIosSafari(): boolean {
-  if (typeof navigator === "undefined") return false;
-  const ua = navigator.userAgent;
-  const iOS = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && "ontouchend" in document);
-  // Exclude in-app browsers, which cannot add to the home screen.
-  const inApp = /FBAN|FBAV|Instagram|Line\/|MicroMessenger/.test(ua);
-  return iOS && !inApp;
-}
 
 /** Has this app already been installed from the web? */
 function isStandalone(): boolean {
@@ -64,6 +51,7 @@ export function GetTheApp() {
   const isMobile = useIsMobile();
 
   const [dismissed, setDismissed] = useState(false);
+  const [platform] = useState(currentDownloadPlatform);
   const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null);
 
   // Already inside the app, or already installed from the web: nothing to offer.
@@ -92,8 +80,8 @@ export function GetTheApp() {
 
   if (installed || dismissed || !relevant) return null;
 
-  const canPrompt = installEvent !== null;
-  const showIos = !canPrompt && isIosSafari();
+  const showIos = platform === "ios";
+  const canPrompt = !showIos && platform !== "android" && installEvent !== null;
 
   const install = async () => {
     if (installEvent) {
@@ -104,13 +92,12 @@ export function GetTheApp() {
       if (choice.outcome === "dismissed") setDismissed(true);
       return;
     }
-    // Android without a captured prompt: the APK is the reliable route.
-    // (iOS never reaches here — its guidance to use desktop/Android replaced the
-    // install action.)
-    window.location.href = APK_URL;
+    // Android: the live Play Store listing — always the latest release.
+    // (iOS never reaches here — it shows "coming soon" instead.)
+window.location.href = PLAY_STORE_URL;
   };
 
-  const label = canPrompt ? "Install the app" : showIos ? "Add to Home Screen" : "Get the app";
+  const label = canPrompt ? "Install the app" : "Get it on Google Play";
 
   return (
     <div className="mb-6 rounded-xl border border-border bg-card p-4">
@@ -128,15 +115,14 @@ export function GetTheApp() {
             {canPrompt
               ? "Install it for fullscreen playback, an icon on your home screen, and music that plays with no data."
               : showIos
-                ? "A native iOS app is on the way — until then, take Wesu+ with you through the browser or an Android phone."
-                : `The app is ${APK_SIZE_MB} MB. Downloads keep working here in the browser too — the app just makes them easier to reach.`}
+                ? "App coming soon for iOS — until then, Wesu+ plays right here in your browser."
+                : "Get the latest Wesu+ on Google Play. Downloads keep working here in the browser too."}
           </p>
 
           {showIos ? (
             <div className="mt-3 text-xs text-muted-foreground space-y-2">
               <p>
-                Wesu+&apos;s native iOS app isn&apos;t here yet, so an iPhone can&apos;t install the
-                APK we ship today — iOS simply doesn&apos;t allow it.
+                App coming soon for iOS.
               </p>
               <p>
                 To take the music with you <strong>now</strong>, point your phone at one of the two
@@ -148,8 +134,8 @@ export function GetTheApp() {
                   download; the offline vault lives in browser storage there too.
                 </li>
                 <li>
-                  <strong className="text-foreground">Android phone</strong> — install the real
-                  APK and download straight into the app&apos;s vault.
+                  <strong className="text-foreground">Android phone</strong> — get Wesu+ on
+                  Google Play and download straight into the app&apos;s vault.
                 </li>
               </ul>
               <p>

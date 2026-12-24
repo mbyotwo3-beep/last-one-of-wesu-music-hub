@@ -7,6 +7,8 @@ import { openExternalUrl } from "@/lib/external-url";
 import { RouteError as SharedRouteError } from "@/components/RouteError";
 import { GetTheApp } from "@/components/GetTheApp";
 import { useIsNative } from "@/hooks/use-platform";
+import { useState } from "react";
+import { IOS_COMING_SOON_LABEL, PLAY_STORE_URL, currentDownloadPlatform, downloadCtas } from "@/lib/app-download";
 
 const siteQO = queryOptions({
   queryKey: ["site-config"],
@@ -22,7 +24,7 @@ export const Route = createFileRoute("/get-app")({
       {
         name: "description",
         content:
-          "Get the Wesu+ mobile app for Google Play or the App Store — offline listening, background play and more.",
+          "Get the Wesu+ mobile app on Google Play — offline listening, background play and more. App coming soon for iOS.",
       },
     ],
   }),
@@ -65,9 +67,12 @@ function GetAppPage() {
   // buried every page in Android talk. The APK is still HOSTED for testers at
   // /wesuplus.apk, it is just never offered here: paste each link in Settings
   // and its button appears below.
-  const androidStoreUrl = site?.mobile_app_url?.trim() || "";
+  // Android always links the live Play listing (admin URL can override);
+  // iOS shows "coming soon" until an App Store URL is configured.
+  const [platform] = useState(currentDownloadPlatform);
+  const androidStoreUrl = site?.mobile_app_url?.trim() || PLAY_STORE_URL;
   const iosUrl = site?.ios_app_url?.trim() || "";
-  const hasAnyStore = !!(androidStoreUrl || iosUrl);
+  const ctas = downloadCtas(platform, androidStoreUrl);
 
   function openExternalInShell(e: React.MouseEvent<HTMLAnchorElement>, url: string) {
     if (isNative) {
@@ -104,7 +109,7 @@ function GetAppPage() {
           <h1 className="text-4xl font-black tracking-tight mb-3">Take Wesu+ anywhere</h1>
           <p className="text-muted-foreground text-lg leading-relaxed max-w-md mx-auto">
             Get the mobile app for offline listening, background play, and a native music experience
-            — on Google Play and the App Store.
+            — on Google Play. App coming soon for iOS.
           </p>
         </div>
 
@@ -131,22 +136,23 @@ function GetAppPage() {
             offering the sideload APK: installs decide once, and every install
             afterwards needs the store's update path. Testers keep the direct
             APK by private link. */}
-        {hasAnyStore ? (
-          <div className="flex flex-col gap-3 mb-8">
-            {androidStoreUrl && (
+        <div className="flex flex-col gap-3 mb-8">
+          {ctas.map((cta) =>
+            cta.kind === "play-store" ? (
               <a
-                href={androidStoreUrl}
+                key={cta.kind}
+                href={cta.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={(e) => openExternalInShell(e, androidStoreUrl)}
+                onClick={(e) => openExternalInShell(e, cta.href)}
                 className="group relative inline-flex items-center justify-center gap-3 rounded-2xl bg-primary px-6 py-4 font-bold text-primary-foreground hover:brightness-110 active:scale-[0.98] transition-all shadow-lg shadow-primary/25"
               >
                 <Smartphone className="size-5" />
-                <span>Get it on Google Play</span>
+                <span>{cta.label}</span>
               </a>
-            )}
-            {iosUrl && (
+            ) : iosUrl ? (
               <a
+                key={cta.kind}
                 href={iosUrl}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -156,17 +162,18 @@ function GetAppPage() {
                 <Smartphone className="size-5" />
                 Get it on the App Store
               </a>
-            )}
-          </div>
-        ) : (
-          <div className="rounded-2xl border border-border bg-card p-5 mb-8 text-center">
-            <p className="text-sm font-semibold mb-1">Wesu+ is coming to the app stores</p>
-            <p className="text-sm text-muted-foreground">
-              Find it on Google Play and the App Store once each release is live — the install
-              buttons appear here as they go public.
-            </p>
-          </div>
-        )}
+            ) : (
+              <div
+                key={cta.kind}
+                aria-disabled="true"
+                className="inline-flex items-center justify-center gap-2 rounded-2xl border border-border bg-card px-6 py-4 font-bold text-muted-foreground"
+              >
+                <Smartphone className="size-5" />
+                {IOS_COMING_SOON_LABEL}
+              </div>
+            ),
+          )}
+        </div>
 
         {/* Already-installed nudge */}
         <div className="flex items-center gap-2 justify-center text-xs text-muted-foreground">
