@@ -55,7 +55,7 @@ export function MiniPlayer() {
   return (
     <div
       className="fixed bottom-16 inset-x-0 z-40"
-      style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+      style={{ paddingBottom: "var(--safe-area-inset-bottom,env(safe-area-inset-bottom))" }}
     >
       {/* PlayerBar is hidden on phones (lg:block), so before this the only
           signal of a failed track on the APK was the play triangle flipping —

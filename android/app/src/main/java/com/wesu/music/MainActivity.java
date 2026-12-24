@@ -8,8 +8,14 @@ import android.webkit.SslErrorHandler;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
+import android.view.View;
+import android.view.Window;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 import com.getcapacitor.Bridge;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.BridgeWebViewClient;
@@ -46,6 +52,7 @@ public class MainActivity extends BridgeActivity {
         // .requestNotificationPermission), which only works now that the
         // plugin above actually registers.
         registerBackCallback();
+        installSingleCountInsets();
         Bridge bridge = getBridge();
         // Must be set before the client is installed: the client's very first
         // request may arrive synchronously during loadUrl and needs this.
@@ -55,6 +62,70 @@ public class MainActivity extends BridgeActivity {
             bridge.getWebView().setWebViewClient(new WesuWebViewClient(bridge));
         }
         checkWebViewIsUsable(bridge);
+    }
+
+    /**
+     * Single-count system-bar insets — the installed-app layout fix.
+     *
+     * Capacitor 8's SystemBars plugin, on WebView &lt; 140, pads the decor
+     * view by the status/nav bar heights (native reservation) while the
+     * page CSS ALSO adds env(safe-area-inset-*) in the header, tab bar and
+     * main clearance. The bars were counted twice: a strip of dead space
+     * at the top and a bigger one at the bottom, app only — the website
+     * has no native reservation, so it never showed there.
+     *
+     * This listener replaces the plugin's (registered during
+     * super.onCreate, so installing ours afterwards wins): decor padding
+     * stays 0 (edge-to-edge, Apple-Music style), the real insets are
+     * injected once as --safe-area-inset-* CSS variables, and the page
+     * reads var(--safe-area-inset-*, env(...)) — the variable wins in the
+     * app, env() is the unchanged fallback on the website. Insets pass
+     * through to the WebView untouched except IME: while the keyboard is
+     * up, decor bottom padding tracks it (adjustResize) and the injected
+     * bottom inset drops to 0 so the tab bar is not lifted twice.
+     */
+    private void installSingleCountInsets() {
+        try {
+            Window window = getWindow();
+            WindowCompat.setDecorFitsSystemWindows(window, false);
+            View decor = window.getDecorView();
+            ViewCompat.setOnApplyWindowInsetsListener(decor, (v, insets) -> {
+                Insets bars = insets.getInsets(
+                        WindowInsetsCompat.Type.systemBars()
+                                | WindowInsetsCompat.Type.displayCutout());
+                Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
+                boolean keyboardVisible = insets.isVisible(WindowInsetsCompat.Type.ime());
+                v.setPadding(0, 0, 0, keyboardVisible ? ime.bottom : 0);
+                injectSafeAreaVars(bars, keyboardVisible);
+                return insets;
+            });
+            ViewCompat.requestApplyInsets(decor);
+        } catch (Throwable ignored) {
+            // Cosmetics must never block a launch; worst case the plugin's
+            // own listener (already replaced only on success above the
+            // throw point) or the platform default still applies.
+        }
+    }
+
+    private void injectSafeAreaVars(Insets bars, boolean keyboardVisible) {
+        Bridge bridge = getBridge();
+        if (bridge == null || bridge.getWebView() == null) return;
+        float density = getResources().getDisplayMetrics().density;
+        int top = Math.round(bars.top / density);
+        int right = Math.round(bars.right / density);
+        int bottom = keyboardVisible ? 0 : Math.round(bars.bottom / density);
+        int left = Math.round(bars.left / density);
+        String script = "try{var s=document.documentElement.style;"
+                + "s.setProperty('--safe-area-inset-top','" + top + "px');"
+                + "s.setProperty('--safe-area-inset-right','" + right + "px');"
+                + "s.setProperty('--safe-area-inset-bottom','" + bottom + "px');"
+                + "s.setProperty('--safe-area-inset-left','" + left + "px');"
+                + "}catch(e){}";
+        bridge.getWebView().post(() -> {
+            try {
+                bridge.getWebView().evaluateJavascript(script, null);
+            } catch (Throwable ignored) {}
+        });
     }
 
     /**
@@ -410,6 +481,13 @@ public class MainActivity extends BridgeActivity {
             if (url != null && !ERROR_BASE.equals(url)) {
                 lastFailedUrl = null;
             }
+            // The insets listener injects --safe-area-inset-* into whatever
+            // document exists when insets arrive — before first load that
+            // is a blank page, and navigation wipes it. Re-request insets
+            // now the real document is in, so the vars land on it.
+            try {
+                ViewCompat.requestApplyInsets(view.getRootView());
+            } catch (Throwable ignored) {}
         }
 
         /** Show the branded offline page. Never records the page itself as

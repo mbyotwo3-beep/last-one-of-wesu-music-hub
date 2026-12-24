@@ -172,7 +172,7 @@ export function BottomTabBar() {
   return (
     <>
       <nav
-        className="fixed bottom-0 inset-x-0 bg-background/70 backdrop-blur-xl border-t border-border/50 z-50 pb-[env(safe-area-inset-bottom)]"
+        className="fixed bottom-0 inset-x-0 bg-background/70 backdrop-blur-xl border-t border-border/50 z-50 pb-[var(--safe-area-inset-bottom,env(safe-area-inset-bottom))]"
         aria-label="Main navigation"
       >
         <div className="flex items-stretch h-16">
@@ -218,8 +218,8 @@ export function BottomTabBar() {
         <div
           className="fixed inset-0 bg-background/95 backdrop-blur-xl z-[60] flex flex-col p-4"
           style={{
-            paddingTop: "max(1rem, env(safe-area-inset-top))",
-            paddingBottom: "max(1rem, env(safe-area-inset-bottom))",
+            paddingTop: "max(1rem, var(--safe-area-inset-top,env(safe-area-inset-top)))",
+            paddingBottom: "max(1rem, var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))",
           }}
         >
           <div className="flex items-center gap-3 mb-4">
@@ -258,11 +258,11 @@ export function BottomTabBar() {
       {menuOpen && (
         <div
           className="fixed inset-0 bg-background/95 backdrop-blur-xl z-[60] flex flex-col"
-          style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+          style={{ paddingBottom: "var(--safe-area-inset-bottom,env(safe-area-inset-bottom))" }}
         >
           <div
             className="flex items-center justify-between p-4 border-b border-border"
-            style={{ paddingTop: "max(1rem, env(safe-area-inset-top))" }}
+            style={{ paddingTop: "max(1rem, var(--safe-area-inset-top,env(safe-area-inset-top)))" }}
           >
             <h2 className="text-lg font-semibold">Menu</h2>
             <button

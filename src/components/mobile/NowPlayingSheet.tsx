@@ -204,8 +204,8 @@ export function NowPlayingSheet() {
           // 100vh (not dvh): pre-2022 WebViews drop unknown units, which
           // would leave the sheet unclamped and overflowing the screen.
           maxHeight: "100vh",
-          paddingTop: "env(safe-area-inset-top)",
-          paddingBottom: "env(safe-area-inset-bottom)",
+          paddingTop: "var(--safe-area-inset-top,env(safe-area-inset-top))",
+          paddingBottom: "var(--safe-area-inset-bottom,env(safe-area-inset-bottom))",
         }}
         onTouchStart={onTouchStart}
         onTouchMove={onTouchMove}

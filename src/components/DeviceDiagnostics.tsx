@@ -204,7 +204,7 @@ export function DeviceDiagnostics({ onClose }: { onClose: () => void }) {
     <div className="fixed inset-0 z-[80] bg-background/98 backdrop-blur-xl overflow-y-auto">
       <div
         className="mx-auto max-w-2xl p-4"
-        style={{ paddingTop: "max(1rem, env(safe-area-inset-top))" }}
+        style={{ paddingTop: "max(1rem, var(--safe-area-inset-top,env(safe-area-inset-top)))" }}
       >
         <div className="flex items-center justify-between gap-3 mb-4">
           <h2 className="text-lg font-semibold flex items-center gap-2">

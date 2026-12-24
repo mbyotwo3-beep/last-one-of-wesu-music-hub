@@ -45,6 +45,17 @@ const config: CapacitorConfig = {
     StatusBar: {
       backgroundColor: "#fbf7ee",
       style: "LIGHT",
+      // Edge-to-edge from first frame; CSS safe-area is the single count
+      // (see MainActivity.installSingleCountInsets). overlay:false here
+      // or in StatusBarInit reintroduces the double top/bottom strips.
+      overlaysWebView: true,
+    },
+    SystemBars: {
+      insetsHandling: "css",
+      // The site's viewport meta is viewport-fit=cover; telling the
+      // plugin up front avoids a first-frame layout shift while it
+      // probes the meta tag.
+      initialViewportFitValueHint: "cover",
     },
   },
 };

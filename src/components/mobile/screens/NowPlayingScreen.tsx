@@ -114,7 +114,7 @@ export function NowPlayingScreen() {
 
   return (
     <div
-      className="fixed inset-0 bg-background z-[70] flex flex-col p-6 pt-[env(safe-area-inset-top)] pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+      className="fixed inset-0 bg-background z-[70] flex flex-col p-6 pt-[var(--safe-area-inset-top,env(safe-area-inset-top))] pb-[max(1.5rem,var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))]"
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >

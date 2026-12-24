@@ -584,7 +584,7 @@ function RootComponent() {
               />
             </div>
             {/* Mobile top bar — CSS-only, never unmounts Outlet */}
-            <header className="lg:hidden fixed top-0 inset-x-0 z-40 flex items-center justify-between px-4 h-[calc(env(safe-area-inset-top)+3rem)] pt-[env(safe-area-inset-top)] bg-background/95 backdrop-blur border-b border-border">
+            <header className="lg:hidden fixed top-0 inset-x-0 z-40 flex items-center justify-between px-4 h-[calc(var(--safe-area-inset-top,env(safe-area-inset-top))+3rem)] pt-[var(--safe-area-inset-top,env(safe-area-inset-top))] bg-background/95 backdrop-blur border-b border-border">
               <Link to="/" aria-label="Wesu+ home" className="flex items-center gap-2">
 <img src="/images/wesu-logo-256.png" alt="" width={98} height={40} decoding="async" className="h-8 w-auto" />
               </Link>
@@ -598,7 +598,7 @@ function RootComponent() {
             <main
               id="main-content"
               tabIndex={-1}
-              className={`flex-1 outline-none pt-[calc(env(safe-area-inset-top)+3rem)] lg:pt-0 lg:pb-0 ${hasTrack ? "pb-[calc(env(safe-area-inset-bottom)+7.5rem)]" : "pb-[calc(env(safe-area-inset-bottom)+4rem)]"}`}
+              className={`flex-1 outline-none pt-[calc(var(--safe-area-inset-top,env(safe-area-inset-top))+3rem)] lg:pt-0 lg:pb-0 ${hasTrack ? "pb-[calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom))+7.5rem)]" : "pb-[calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom))+4rem)]"}`}
             >
               <OfflineLifecycle />
               <GatedLazy when={platform === "native"} component={LazyDeviceSetupNudge} />
