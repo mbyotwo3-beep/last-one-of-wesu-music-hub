@@ -316,11 +316,30 @@
    long-press image menus. Text selection stays enabled. */
 html {
   -webkit-tap-highlight-color: transparent;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 body {
   overscroll-behavior-y: none;
   touch-action: manipulation;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+}
+
+/* Fit every phone width (320-430px): media and app shell never force
+   horizontal overflow; intentional shelf scrollers keep their own
+   overflow-x-auto. Safe-area stays single-owner via env() in shell. */
+#root, main {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+img, video, canvas, svg {
+  max-width: 100%;
 }
 
 img {

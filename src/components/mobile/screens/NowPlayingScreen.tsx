@@ -138,7 +138,7 @@ export function NowPlayingScreen() {
 
       {/* Cover art */}
       <div className="flex-1 flex items-center justify-center mb-6">
-        <div className="min-h-[280px] min-w-[280px] size-[280px] rounded-2xl overflow-hidden bg-card ring-1 ring-white/10 flex items-center justify-center">
+        <div className="size-[min(280px,calc(100vw-3rem))] aspect-square max-w-full rounded-2xl overflow-hidden bg-card ring-1 ring-white/10 flex items-center justify-center">
           {track.coverUrl ? (
             <StorageImage
               bucket="album-art"
