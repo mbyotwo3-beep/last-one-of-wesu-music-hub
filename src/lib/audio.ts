@@ -204,6 +204,8 @@ export function setCachedAudioUrl(
   url: string,
   previewMode: boolean,
 ): void {
+  const existing = audioUrlCache.get(cacheKey(userId, songId));
+  if (previewMode && existing && !existing.previewMode && Date.now() < existing.expiresAt) return;
   audioUrlCache.set(cacheKey(userId, songId), {
     url,
     previewMode,

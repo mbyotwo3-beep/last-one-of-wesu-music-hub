@@ -99,7 +99,7 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
   const [progress, setProgress] = useState(0);
   const [signedUrls, setSignedUrls] = useState<Map<string, string>>(() => {
     const map = new Map<string, string>();
-    for (const slide of slides) {
+    for (const slide of [slides[currentIndex], slides[(currentIndex + 1) % slides.length]].filter(Boolean)) {
       if (slide.resolvedImageUrl) {
         map.set(slide.id, slide.resolvedImageUrl);
       } else if (/^(https?:|data:|blob:)/i.test(slide.imageUrl)) {
@@ -289,7 +289,7 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
     return () => {
       cancelled = true;
     };
-  }, [signedUrls, slides]);
+  }, [signedUrls, slides, currentIndex]);
 
   if (slides.length === 0) return null;
 

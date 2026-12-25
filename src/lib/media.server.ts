@@ -28,7 +28,7 @@ export async function signMediaUrl(
   path: string,
   opts: { expiresIn?: number; download?: string; cacheTtlMs?: number } = {},
 ): Promise<string> {
-  const cacheKey = `${bucket}:${path}:${opts.download ?? ""}`;
+  const cacheKey = `${bucket}:${path}:${opts.download ?? ""}:${opts.expiresIn ?? "def"}`;
   const hit = signedCache.get(cacheKey);
   if (hit && Date.now() - hit.at < hit.ttl) return hit.url;
   // Stampede guard: SSR hero signing + client batch + duplicate shelf rows
@@ -49,7 +49,7 @@ export async function signMediaUrl(
       signedCache.set(cacheKey, {
         url,
         at: Date.now(),
-        ttl: isVariantFallback ? 10 * 60 * 1000 : (opts.cacheTtlMs ?? SIGN_TTL_MS),
+        ttl: Math.min(isVariantFallback ? 10 * 60 * 1000 : (opts.cacheTtlMs ?? SIGN_TTL_MS), opts.expiresIn ? Math.max(0, opts.expiresIn * 1000 - 30_000) : Infinity),
       });
       return url;
     })

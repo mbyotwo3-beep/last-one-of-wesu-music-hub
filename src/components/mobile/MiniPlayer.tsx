@@ -153,7 +153,6 @@ export function MiniPlayer() {
       {/* Main bar */}
       <div
         className="mx-2 rounded-xl overflow-hidden bg-[#1c1c1e] border border-white/10 shadow-2xl"
-        style={{ backdropFilter: "blur(24px)" }}
       >
         <div className="w-full flex items-center gap-3 px-3 py-2.5">
           {/* Tap album art + info to open now playing */}
@@ -231,8 +230,8 @@ export function MiniPlayer() {
         {/* Thin progress bar at the very bottom of the bar */}
         <div className="h-[2px] bg-white/10 w-full">
           <div
-            className="h-full bg-white rounded-full transition-all duration-500"
-            style={{ width: `${progress}%` }}
+            className="h-full w-full origin-left bg-white rounded-full transition-transform duration-500"
+            style={{ transform: `scaleX(${progress / 100})` }}
           />
         </div>
       </div>

@@ -19,7 +19,7 @@ export function HorizontalShelf({
   showAllSearch,
 }: HorizontalShelfProps) {
   return (
-    <div className="mb-8">
+    <div className="mb-8 [content-visibility:auto] [contain-intrinsic-size:auto_320px]">
       <div className="flex items-center justify-between mb-4 px-2">
         <h2 className="text-2xl font-bold tracking-tight text-foreground">{title}</h2>
         {showAllLink && (

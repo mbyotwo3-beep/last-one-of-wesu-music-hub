@@ -226,6 +226,7 @@ export function PlayerBar({ audioOnly = false }: { audioOnly?: boolean } = {}) {
   // warm and advance (preview→full after purchase), and a stale URL must
   // reload, never replay.
   const warmedAssetRef = useRef<{ id: string; url: string } | null>(null);
+  const watchdogRecoveringRef = useRef(false);
   // Consecutive "unknown" polls for the current selection (plugin emits no
   // event on notification-STOP/dismiss — the asset just vanishes).
   const nativeNullStreakRef = useRef<{ sel: number | null; n: number }>({ sel: null, n: 0 });
@@ -379,7 +380,9 @@ export function PlayerBar({ audioOnly = false }: { audioOnly?: boolean } = {}) {
             // URL is warm; on a good connection also pull the bytes into
             // the media cache so the advance starts from disk. Web only —
             // the native engine does not read the service-worker cache.
-            if (!isNative) {
+            if (isNative) {
+              await warmNextTrack(target, alreadyWarm.url, sel);
+            } else {
               void prefetchNextTrackBytes({
                 url: alreadyWarm.url,
                 trackId: target.id,
@@ -408,13 +411,13 @@ export function PlayerBar({ audioOnly = false }: { audioOnly?: boolean } = {}) {
             if (currentSelectionRef.current !== sel) return;
             if (signed && signed.url && !signed.requiresPurchase) {
               setCachedAudioUrl(target.id, user.id, signed.url, false);
-              return;
-            }
+            } else {
             const res = await getPreviewFn({
               data: { song_id: target.id, access_token: accessToken },
             });
             if (currentSelectionRef.current !== sel) return;
             if (res?.url) setCachedAudioUrl(target.id, user.id, res.url, true);
+            }
           } else {
             let publicRes: { url: string } | null = null;
             try {
@@ -425,13 +428,13 @@ export function PlayerBar({ audioOnly = false }: { audioOnly?: boolean } = {}) {
             if (currentSelectionRef.current !== sel) return;
             if (publicRes && publicRes.url) {
               setCachedAudioUrl(target.id, null, publicRes.url, false);
-              return;
-            }
+            } else {
             const res = await getPreviewFn({
               data: { song_id: target.id, access_token: accessToken },
             });
             if (currentSelectionRef.current !== sel) return;
             if (res?.url) setCachedAudioUrl(target.id, null, res.url, true);
+            }
           }
           // Engine pre-warm for the advance (single play() later instead of
           // a full resolve chain under throttled background JS).
@@ -457,7 +460,7 @@ export function PlayerBar({ audioOnly = false }: { audioOnly?: boolean } = {}) {
     }, 1500);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [track?.id, selectionId, playing, queueIndex, repeat, user?.id, isNative]);
+  }, [track?.id, selectionId, playing, queueIndex, repeat, shuffle, user?.id, isNative]);
 
   // Load audio when the selection changes (or auth identity changes, or
   // the user manually retries a failed load).
@@ -1340,6 +1343,7 @@ export function PlayerBar({ audioOnly = false }: { audioOnly?: boolean } = {}) {
           setProgress(0);
         }
         audio.play().catch((err) => {
+          if (err?.name === "AbortError") return;
           console.error("Audio play error:", err);
           if (usePlayer.getState().playing) usePlayer.getState().togglePlay();
         });
@@ -1481,7 +1485,9 @@ export function PlayerBar({ audioOnly = false }: { audioOnly?: boolean } = {}) {
       }
       state.recovered = true;
       const saved = audio.currentTime || 0;
+      watchdogRecoveringRef.current = true;
       const resume = (event: Event) => {
+        watchdogRecoveringRef.current = false;
         audio.removeEventListener("canplay", resume);
         audio.removeEventListener("error", fail);
         try {
@@ -1496,6 +1502,7 @@ export function PlayerBar({ audioOnly = false }: { audioOnly?: boolean } = {}) {
         }
       };
       const fail = () => {
+        watchdogRecoveringRef.current = false;
         audio.removeEventListener("canplay", resume);
         audio.removeEventListener("error", fail);
         // The reload's own failure path (cache eviction + plain-words error)
@@ -1509,6 +1516,7 @@ export function PlayerBar({ audioOnly = false }: { audioOnly?: boolean } = {}) {
         audio.pause();
         audio.load();
       } catch {
+        watchdogRecoveringRef.current = false;
         audio.removeEventListener("canplay", resume);
         audio.removeEventListener("error", fail);
       }
@@ -1535,7 +1543,7 @@ export function PlayerBar({ audioOnly = false }: { audioOnly?: boolean } = {}) {
     const hasRealSrc = () => !!audio.src && !audio.src.startsWith("data:");
     const onExternalPause = () => {
       const st = usePlayer.getState();
-      if (st.playing && hasRealSrc() && !audio.ended) {
+      if (st.playing && hasRealSrc() && !audio.ended && !watchdogRecoveringRef.current) {
         usePlayer.setState({ playing: false, progressSeconds: Math.floor(audio.currentTime || 0) });
       }
     };

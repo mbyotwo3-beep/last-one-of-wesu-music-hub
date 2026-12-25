@@ -21,42 +21,32 @@ export function useSongEntitlement(
   const paid = Number(price ?? 0) > 0;
   const bypassQ = useEntitlementBypass(user?.id, songId, paid);
 
-  const purchaseQ = useQuery({
-    queryKey: ["song-entitlement", songId, user?.id],
-    enabled: !!user && !!songId && paid,
+  // ONE shared purchases query per user (was 2 REST calls per paid card:
+  // ~200 calls on a signed-in home screen competing with covers/audio).
+  const purchasesQ = useQuery({
+    queryKey: ["user-purchases", user?.id],
+    enabled: !!user && paid,
     staleTime: 60_000,
     queryFn: async () => {
-      const [{ data: single }, { data: album }] = await Promise.all([
-        supabase
-          .from("purchases")
-          .select("id")
-          .eq("user_id", user!.id)
-          .eq("song_id", songId!)
-          .eq("status", "completed")
-          .limit(1)
-          .maybeSingle(),
-        albumId
-          ? supabase
-              .from("purchases")
-              .select("id")
-              .eq("user_id", user!.id)
-              .eq("album_id", albumId)
-              .eq("status", "completed")
-              // Album fulfilment writes a receipt row plus one row per track,
-              // all with album_id set. maybeSingle() would throw on the second
-              // one and leave the track looking unpurchased — the Buy button
-              // would come back after the listener had already paid.
-              .limit(1)
-              .maybeSingle()
-          : Promise.resolve({ data: null }),
-      ]);
-      return !!(single || album);
+      const { data } = await supabase
+        .from("purchases")
+        .select("song_id,album_id")
+        .eq("user_id", user!.id)
+        .eq("status", "completed")
+        .limit(2000);
+      const songs = new Set<string>(); const albums = new Set<string>();
+      for (const r of (data ?? []) as { song_id: string | null; album_id: string | null }[]) {
+        if (r.song_id) songs.add(r.song_id);
+        if (r.album_id) albums.add(r.album_id);
+      }
+      return { songs, albums };
     },
   });
+  const purchased = !!purchasesQ.data && ((songId ? purchasesQ.data.songs.has(songId) : false) || (albumId ? purchasesQ.data.albums.has(albumId) : false));
 
   return {
-    owned: !paid || bypassQ.data === true || purchaseQ.data === true,
-    loading: paid && (purchaseQ.isLoading || bypassQ.isLoading),
+    owned: !paid || bypassQ.data === true || purchased,
+    loading: paid && (purchasesQ.isLoading || bypassQ.isLoading),
   };
 }
 
@@ -66,7 +56,7 @@ function useEntitlementBypass(
   paid: boolean,
 ) {
   return useQuery({
-    queryKey: ["song-entitlement-bypass", userId, songId],
+    queryKey: ["song-entitlement-bypass", userId, songId], // per-song artist leg; roles leg dedupes via cache below
     enabled: !!userId && !!songId && paid,
     staleTime: 60_000,
     queryFn: async () => {

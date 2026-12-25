@@ -515,7 +515,7 @@ export const usePlayer = create<PlayerState>()(
         set((s) => ({ playing: !s.playing }));
       },
 
-      setProgress: (s) => set({ progressSeconds: s }),
+      setProgress: (s) => { if (s !== get().progressSeconds) set({ progressSeconds: s }); },
 
       /**
        * Fill in missing cover art for the current track / queue entries.
@@ -654,7 +654,6 @@ export const usePlayer = create<PlayerState>()(
           muted: s.muted,
           shuffle: s.shuffle,
           repeat: s.repeat,
-          progressSeconds: s.progressSeconds,
           // A preview state must survive the reload too, or the restored bar
           // presents an unbought track at its FULL duration ("0:00 / 5:25")
           // with no preview cue — promising playback the listener does not

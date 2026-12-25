@@ -134,7 +134,7 @@ export function TrackCard({ song }: { song: TrackCardSong }) {
         onClick={handleSave}
         aria-label={isSaved ? "Unsave track" : "Save track"}
         title={user ? undefined : "Sign in to save tracks"}
-        className="absolute top-2 right-2 p-1.5 rounded-full bg-black/50 backdrop-blur opacity-0 group-hover:opacity-100 focus:opacity-100 max-sm:opacity-100 transition-opacity hover:scale-110 cursor-pointer z-10"
+        className="absolute top-2 right-2 p-1.5 rounded-full bg-black/60 opacity-0 group-hover:opacity-100 focus:opacity-100 max-sm:opacity-100 transition-opacity hover:scale-110 cursor-pointer z-10"
       >
         <Heart className={`size-4 ${isSaved ? "fill-primary text-primary" : "text-white"}`} />
       </button>
@@ -242,7 +242,7 @@ export function AlbumTile({ album }: { album: AlbumTileData }) {
           }}
           aria-label={isSaved ? "Unsave album" : "Save album"}
           title={user ? undefined : "Sign in to save albums"}
-          className="p-1.5 rounded-full bg-black/50 backdrop-blur opacity-0 group-hover:opacity-100 focus:opacity-100 max-sm:opacity-100 transition-opacity hover:scale-110 cursor-pointer"
+          className="p-1.5 rounded-full bg-black/60 opacity-0 group-hover:opacity-100 focus:opacity-100 max-sm:opacity-100 transition-opacity hover:scale-110 cursor-pointer"
         >
           <Heart className={`size-4 ${isSaved ? "fill-primary text-primary" : "text-white"}`} />
         </button>
@@ -253,7 +253,7 @@ export function AlbumTile({ album }: { album: AlbumTileData }) {
           artistName={album.artist?.name}
           type="album"
           icon="more"
-          className="opacity-0 group-hover:opacity-100 focus:opacity-100 max-sm:opacity-100 transition-opacity p-1.5 rounded-full bg-black/50 backdrop-blur hover:scale-110 cursor-pointer relative z-20"
+          className="opacity-0 group-hover:opacity-100 focus:opacity-100 max-sm:opacity-100 transition-opacity p-1.5 rounded-full bg-black/60 hover:scale-110 cursor-pointer relative z-20"
         />
       </div>
       {album.artist?.id ? (
@@ -303,7 +303,7 @@ export function ArtistTile({ artist }: { artist: ArtistTileData }) {
           artistName={artist.name}
           type="artist"
           icon="more"
-          className="opacity-0 group-hover:opacity-100 focus:opacity-100 max-sm:opacity-100 transition-opacity p-1.5 rounded-full bg-black/50 backdrop-blur hover:scale-110 cursor-pointer relative z-20"
+          className="opacity-0 group-hover:opacity-100 focus:opacity-100 max-sm:opacity-100 transition-opacity p-1.5 rounded-full bg-black/60 hover:scale-110 cursor-pointer relative z-20"
         />
       </div>
     </div>
@@ -382,7 +382,7 @@ export function PlaylistTile({ playlist }: { playlist: PlaylistTileData }) {
           playlistName={name}
           type="playlist"
           icon="more"
-          className="opacity-0 group-hover:opacity-100 focus:opacity-100 max-md:opacity-100 transition-opacity p-1.5 rounded-full bg-black/50 backdrop-blur hover:scale-110 cursor-pointer relative z-20"
+          className="opacity-0 group-hover:opacity-100 focus:opacity-100 max-md:opacity-100 transition-opacity p-1.5 rounded-full bg-black/60 hover:scale-110 cursor-pointer relative z-20"
         />
       </div>
     </div>

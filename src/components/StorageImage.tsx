@@ -87,7 +87,7 @@ export function StorageImage({ bucket, path, alt, className, loading: requestedL
       setIsLoading(false);
       // 800w candidate for retina/large tiles, at idle only: resolving it
       // immediately doubled signer batch size and competed with LCP.
-      if (path800 && path800 !== path400) {
+      if (path800 && path800 !== path400 && (requestedLoading === "eager" || sizes.includes("100vw"))) {
         deferIdle(() => {
           if (cancel) return;
           resolveImageUrl(bucket, path800).then((u800) => {
@@ -108,7 +108,7 @@ export function StorageImage({ bucket, path, alt, className, loading: requestedL
         if (cancel) return;
         setUrl(u);
         setIsLoading(false);
-        if (u && path800 && path800 !== path400) {
+        if (u && path800 && path800 !== path400 && (requestedLoading === "eager" || sizes.includes("100vw"))) {
           deferIdle(() => {
             if (cancel) return;
             resolveImageUrl(bucket, path800)
@@ -205,7 +205,7 @@ export function StorageImage({ bucket, path, alt, className, loading: requestedL
       width={width}
       height={height}
       decoding="async"
-      fetchPriority={loading === "eager" ? "high" : "auto"}
+      fetchPriority={loading === "eager" ? "high" : "low"}
       onClick={onClick}
       onError={handleError}
       onLoad={handleLoad}
