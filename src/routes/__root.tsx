@@ -20,6 +20,7 @@ import { usePlatform } from "../hooks/use-platform";
 import { BottomTabBar } from "../components/mobile/BottomTabBar";
 import { OfflineLifecycle } from "../components/OfflineLifecycle";
 import { OfflineChip } from "../components/OfflineChip";
+import { PullToRefresh } from "../components/PullToRefresh";
 import { ensureShellCache, shellCacheSupported } from "../lib/offline-shell";
 import { resumeRefreshDecision } from "../lib/resume-recovery";
 import { LAST_ROUTE_KEY, routeRestoreDecision } from "../lib/route-restore";
@@ -550,6 +551,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <StatusBarInit />
+        <PullToRefresh />
         <FxRateHydrator />
         <a
           href="#main-content"
