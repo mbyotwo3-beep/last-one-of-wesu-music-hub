@@ -11,6 +11,7 @@ import { useOfflineItem } from "@/hooks/use-offline-availability";
 import { toast } from "sonner";
 import { CoverArt } from "@/components/CoverArt";
 import { startWithAutoQueue } from "@/lib/auto-queue";
+import { TrackLoading } from "@/components/TrackLoading";
 
 interface TrackRowProps {
   id: string;
@@ -47,6 +48,7 @@ export function TrackRow({
 
   const isCurrentTrack = currentTrackId === id;
   const isPlayingThisTrack = playing && isCurrentTrack;
+  const isLoadingThisTrack = usePlayer((s) => s.loadingTrackId === id && s.playing && !s.error);
 
   // Resolve the signed preview URL while the pointer is still on the row.
   //
@@ -84,7 +86,8 @@ export function TrackRow({
 
   return (
     <div
-      className={`group flex items-center gap-4 p-3 rounded-lg hover:bg-secondary/50 transition-colors w-full text-left ${dimClass}`}
+      className={`group flex items-center gap-4 p-3 rounded-lg hover:bg-secondary/50 transition-colors w-full text-left ${isLoadingThisTrack ? "bg-primary/10 ring-1 ring-primary/40" : ""} ${dimClass}`}
+      aria-busy={isLoadingThisTrack || undefined}
       {...dimProps}
     >
       {/* Track Number / Play Button — 44px target, not a bare 16px icon. */}
@@ -94,10 +97,12 @@ export function TrackRow({
           onFocus={warmThis}
           onClick={handlePlay}
           className="grid size-11 place-items-center rounded-full text-foreground transition-colors hover:bg-secondary/60 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          aria-label={dim ? "Not downloaded — tap the download button" : isPlayingThisTrack ? "Pause" : "Play"}
+          aria-label={dim ? "Not downloaded — tap the download button" : isLoadingThisTrack ? `Loading ${title} — tap to pause` : isPlayingThisTrack ? "Pause" : "Play"}
         >
           {dim ? (
             <Download className="size-4" />
+          ) : isLoadingThisTrack ? (
+            <TrackLoading />
           ) : isPlayingThisTrack ? (
             <Pause className="size-4 fill-current" />
           ) : (
@@ -123,7 +128,7 @@ export function TrackRow({
         onClick={handlePlay}
         className="min-w-0 flex-1 text-left focus-visible:outline-none focus-visible:underline"
       >
-        <p className="truncate text-sm font-medium text-foreground">{title}</p>
+        <p className="truncate text-sm font-medium text-foreground">{title}{isLoadingThisTrack && <>{" "}<TrackLoading label /></>}</p>
         {artistId ? (
           <span
             className="block truncate text-xs text-muted-foreground"

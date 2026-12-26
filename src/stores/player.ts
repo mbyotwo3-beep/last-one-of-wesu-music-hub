@@ -42,6 +42,11 @@ export type { RepeatMode } from "@/stores/play-order";
  * message covers both, and the wording states the fact (these songs are not on
  * this device) without ever blaming the listener for the network.
  */
+/** True only for the exact tapped song while it is not yet audible. */
+export function isTrackLoading(s: { loadingTrackId: string | null; playing: boolean; error: string | null }, id: string) {
+  return s.playing && !s.error && s.loadingTrackId === id;
+}
+
 export function explainNothingPlayable(modeOn: boolean, noConnection: boolean) {
   if (modeOn || noConnection) {
     return "You're offline — none of those songs are downloaded on this device.";
@@ -96,6 +101,10 @@ interface PlayerState {
   /** Bumped by `retry` to force a fresh resolve of the current track. */
   retryNonce: number;
   isPreview: boolean;
+  /** Song tapped/selected but not yet audible. Set synchronously on selection
+   * so the clicked row + player show Loading… instantly, before any network. */
+  loadingTrackId: string | null;
+  setLoadingTrack: (id: string | null) => void;
   setIsPreview: (v: boolean) => void;
   setTrack: (t: PlayerTrack | null) => void;
   /**
@@ -160,6 +169,8 @@ export const usePlayer = create<PlayerState>()(
       error: null,
       retryNonce: 0,
       isPreview: false,
+      loadingTrackId: null,
+      setLoadingTrack: (id) => { if (get().loadingTrackId !== id) set({ loadingTrackId: id }); },
 
       setIsPreview: (v) => set({ isPreview: v }),
       setTrack: (t) => {
@@ -168,6 +179,7 @@ export const usePlayer = create<PlayerState>()(
           track: preserveResolvedAudioUrl(t, state.track, state.isPreview),
           selectionId: t ? state.selectionId + 1 : state.selectionId,
           playing: !!t,
+          loadingTrackId: t?.id ?? null,
           progressSeconds: 0,
           isPreview: false,
           // A previous track's failure must not turn this one's Play button
@@ -186,6 +198,7 @@ export const usePlayer = create<PlayerState>()(
             queueIndex: 0,
             track: null,
             playing: false,
+            loadingTrackId: null,
             progressSeconds: 0,
             shuffleDeck: null,
             error: null,
@@ -249,6 +262,7 @@ export const usePlayer = create<PlayerState>()(
           track,
           selectionId: track ? state.selectionId + 1 : state.selectionId,
           playing: !!track,
+          loadingTrackId: track?.id ?? null,
           progressSeconds: 0,
           // The old deck indexes the PREVIOUS queue. Left in place, the next
           // skip drew an index that no longer existed.
@@ -321,6 +335,7 @@ export const usePlayer = create<PlayerState>()(
               queueIndex: Math.min(index, Math.max(newQueue.length - 1, 0)),
               track: null,
               playing: false,
+              loadingTrackId: null,
               progressSeconds: 0,
               isPreview: false,
               error: null,
@@ -368,6 +383,7 @@ export const usePlayer = create<PlayerState>()(
           queueIndex: 0,
           track: null,
           playing: false,
+          loadingTrackId: null,
           progressSeconds: 0,
           isPreview: false,
           error: null,
@@ -414,7 +430,7 @@ export const usePlayer = create<PlayerState>()(
         });
       },
 
-      setError: (message) => set({ error: message }),
+      setError: (message) => set(message ? { error: message, loadingTrackId: null } : { error: message }),
 
       /**
        * Retry the current track. Bumping retryNonce forces the engine to drop
@@ -425,6 +441,7 @@ export const usePlayer = create<PlayerState>()(
         set((state) => ({
           error: null,
           playing: true,
+          loadingTrackId: state.track?.id ?? null,
           retryNonce: state.retryNonce + 1,
           progressSeconds: 0,
         })),
@@ -443,7 +460,7 @@ export const usePlayer = create<PlayerState>()(
         if (index === null) {
           // Nothing playable left and repeat is off: stop honestly rather than
           // leaving a finished track displayed as "playing".
-          set({ playing: false, progressSeconds: 0, error: null });
+          set({ playing: false, loadingTrackId: null, progressSeconds: 0, error: null });
           return;
         }
         set((state) => ({
@@ -452,6 +469,7 @@ export const usePlayer = create<PlayerState>()(
           selectionId: state.selectionId + 1,
           progressSeconds: 0,
           playing: true,
+          loadingTrackId: queue[index]?.id ?? null,
           isPreview: false,
           error: null,
           shuffleDeck: deck,
@@ -476,6 +494,7 @@ export const usePlayer = create<PlayerState>()(
           selectionId: state.selectionId + 1,
           progressSeconds: 0,
           playing: true,
+          loadingTrackId: queue[prev]?.id ?? null,
           isPreview: false,
           // Same reason as setTrack: a stale error turned the next Play tap
           // into a retry instead of a pause.
@@ -509,10 +528,10 @@ export const usePlayer = create<PlayerState>()(
         if (!playing && isPreview && progressSeconds >= 14) {
           if (audio?.src) audio.currentTime = 0;
           emitNativeSeek(0);
-          set({ progressSeconds: 0, playing: true });
+          set({ progressSeconds: 0, playing: true, loadingTrackId: get().track?.id ?? null });
           return;
         }
-        set((s) => ({ playing: !s.playing }));
+        set((s) => ({ playing: !s.playing, loadingTrackId: s.playing ? null : (s.track?.id ?? null) }));
       },
 
       setProgress: (s) => { if (s !== get().progressSeconds) set({ progressSeconds: s }); },
@@ -617,6 +636,7 @@ export const usePlayer = create<PlayerState>()(
         set({
           track: null,
           playing: false,
+          loadingTrackId: null,
           progressSeconds: 0,
           nowPlayingOpen: false,
           isPreview: false,
@@ -678,6 +698,7 @@ export const usePlayer = create<PlayerState>()(
           // hand back a position that no longer means what it did.
           shuffleDeck: null,
           playing: false,
+          loadingTrackId: null,
           nowPlayingOpen: false,
           error: null,
           // The audio element is empty after a reload, so the restored

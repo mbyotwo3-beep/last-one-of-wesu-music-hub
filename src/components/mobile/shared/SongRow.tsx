@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { useOfflineItem } from "@/hooks/use-offline-availability";
 import { CoverArt } from "@/components/CoverArt";
 import { startWithAutoQueue } from "@/lib/auto-queue";
+import { TrackLoading } from "@/components/TrackLoading";
 
 interface SongRowProps {
   song: {
@@ -46,6 +47,7 @@ export function SongRow({ song }: SongRowProps) {
   };
 
   const isPlayingThisTrack = playing && isActive;
+  const isLoadingThisTrack = usePlayer((s) => s.loadingTrackId === song.id && s.playing && !s.error);
 
   const handlePlay = () => {
     if (dim) {
@@ -74,6 +76,8 @@ export function SongRow({ song }: SongRowProps) {
         isActive ? "bg-primary/10" : ""
       }`}
       aria-pressed={isActive}
+      aria-busy={isLoadingThisTrack || undefined}
+      aria-label={isLoadingThisTrack ? `Loading ${song.title} — tap to pause` : undefined}
       aria-disabled={dim ? true : undefined}
       {...dimProps}
     >
@@ -87,7 +91,7 @@ export function SongRow({ song }: SongRowProps) {
         <p className={`text-sm font-medium truncate ${isActive ? "text-primary" : ""}`}>
           {song.title}
         </p>
-        <p className="text-xs text-muted-foreground truncate">{song.artistName}</p>
+        {isLoadingThisTrack ? <TrackLoading label /> : <p className="text-xs text-muted-foreground truncate">{song.artistName}</p>}
       </div>
       {song.price != null && (
         <span className="text-xs font-semibold text-primary shrink-0">
@@ -97,6 +101,8 @@ export function SongRow({ song }: SongRowProps) {
       <div className="shrink-0 w-8 flex justify-center">
         {dim ? (
           <Download className="size-4 text-muted-foreground" />
+        ) : isLoadingThisTrack ? (
+          <TrackLoading />
         ) : isPlayingThisTrack ? (
           <Pause className="size-4 text-primary" />
         ) : (

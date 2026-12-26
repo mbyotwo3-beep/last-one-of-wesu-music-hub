@@ -4,6 +4,7 @@ import { usePlayer } from "@/stores/player";
 import { StorageImage } from "@/components/StorageImage";
 import { PriceTag } from "@/components/PriceTag";
 import { startWithAutoQueue } from "@/lib/auto-queue";
+import { TrackLoading } from "@/components/TrackLoading";
 
 interface AlbumCardProps {
   id: string;
@@ -30,6 +31,7 @@ export function AlbumCard({
 
   const isCurrentTrack = currentTrackId === id;
   const isPlayingThisTrack = playing && isCurrentTrack;
+  const isLoadingThisTrack = usePlayer((s) => s.loadingTrackId === id && s.playing && !s.error);
 
   const handlePlay = (e?: React.MouseEvent) => {
     // The play control is a SIBLING of the link, not a child, so a tap can
@@ -76,10 +78,13 @@ export function AlbumCard({
         <button
           type="button"
           onClick={handlePlay}
-          aria-label={isPlayingThisTrack ? `Pause ${title}` : `Play ${title}`}
-          className="absolute bottom-2 right-2 grid size-11 place-items-center rounded-full bg-black/55 text-white shadow-lg backdrop-blur-md transition hover:bg-black/75 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary opacity-100 md:opacity-0 md:group-hover:opacity-100"
+          aria-label={isLoadingThisTrack ? `Loading ${title} — tap to pause` : isPlayingThisTrack ? `Pause ${title}` : `Play ${title}`}
+          aria-busy={isLoadingThisTrack || undefined}
+          className="absolute bottom-2 right-2 grid size-11 place-items-center rounded-full bg-black/55 text-white shadow-lg backdrop-blur-md transition hover:bg-black/75 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary opacity-100 md:opacity-0 md:group-hover:opacity-100 ${isLoadingThisTrack ? "md:opacity-100" : ""}"
         >
-          {isPlayingThisTrack ? (
+          {isLoadingThisTrack ? (
+            <TrackLoading className="size-5" />
+          ) : isPlayingThisTrack ? (
             <Pause className="size-5 fill-white" />
           ) : (
             <Play className="size-5 fill-white" />

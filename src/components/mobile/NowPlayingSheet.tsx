@@ -86,7 +86,8 @@ export function NowPlayingSheet() {
   const displayProgress = isDragging ? dragProgress : progressSeconds;
   const progressPct = dur > 0 ? Math.min((displayProgress / dur) * 100, 100) : 0;
 
-  const isLoading = track?.audioUrl === undefined && playing;
+  const loadingTrackId = usePlayer((s) => s.loadingTrackId);
+  const isLoading = playing && (loadingTrackId != null || track?.audioUrl === undefined);
 
   // Sync volume to audio element (muted wins — a parallel effect that
   // ignored muted let sound leak while the sheet was mounted).

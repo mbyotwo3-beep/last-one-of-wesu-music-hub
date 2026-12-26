@@ -76,7 +76,8 @@ export function NowPlayingScreen() {
   // Spinner only while playback was requested but the source isn't ready.
   // The button stays enabled: tapping it starts/retries instead of idling
   // on a dead spinner when paused-unresolved.
-  const isLoading = audioUrl === undefined && playing;
+  const loadingTrackId = usePlayer((s) => s.loadingTrackId);
+  const isLoading = playing && (loadingTrackId != null || audioUrl === undefined);
 
   function dismiss() {
     // Clear the store flag too: it was set on open and never cleared, so the

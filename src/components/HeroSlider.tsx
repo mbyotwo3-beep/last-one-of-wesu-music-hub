@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { ChevronLeft, ChevronRight, Play, Pause } from "lucide-react";
 import { usePlayer } from "@/stores/player";
 import { startWithAutoQueue } from "@/lib/auto-queue";
+import { TrackLoading } from "@/components/TrackLoading";
 
 interface FeaturedSlide {
   id: string;
@@ -65,6 +66,7 @@ export function HeroSlider({ slides }: HeroSliderProps) {
   const currentSlide = slides[currentIndex];
   const isCurrentTrack = currentTrackId === currentSlide.id;
   const isPlayingThisTrack = playing && isCurrentTrack;
+  const isLoadingThisTrack = usePlayer((s) => s.loadingTrackId === currentSlide.id && s.playing && !s.error);
 
   return (
     <div className="relative w-full aspect-[16/10] sm:aspect-[16/9] md:aspect-[16/9] lg:aspect-[2.39/1] overflow-hidden rounded-2xl mb-8">
@@ -92,14 +94,18 @@ export function HeroSlider({ slides }: HeroSliderProps) {
           </p>
           <button
             onClick={(e) => handlePlay(currentSlide, e)}
+            aria-busy={isLoadingThisTrack || undefined}
+            aria-label={isLoadingThisTrack ? `Loading ${currentSlide.title} — tap to pause` : undefined}
             className="inline-flex items-center gap-1.5 px-4 py-2 sm:px-6 sm:py-3 bg-primary hover:bg-primary/90 text-primary-foreground rounded-full text-xs sm:text-sm md:text-base font-semibold transition-all duration-200 hover:scale-105 active:scale-95"
           >
-            {isPlayingThisTrack ? (
+            {isLoadingThisTrack ? (
+              <TrackLoading className="size-4 sm:size-5" />
+            ) : isPlayingThisTrack ? (
               <Pause className="size-4 sm:size-5" />
             ) : (
               <Play className="size-4 sm:size-5 fill-primary-foreground" />
             )}
-            {isPlayingThisTrack ? "Pause" : "Play Now"}
+            {isLoadingThisTrack ? "Loading…" : isPlayingThisTrack ? "Pause" : "Play Now"}
           </button>
         </div>
       </div>

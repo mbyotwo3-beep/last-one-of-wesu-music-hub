@@ -13,6 +13,7 @@ import { usePlayer } from "@/stores/player";
 import { StorageImage } from "@/components/StorageImage";
 import { useTrackMeta } from "@/hooks/use-track-meta";
 import { useState } from "react";
+import { TrackLoading } from "@/components/TrackLoading";
 
 /**
  * Persistent mini player rendered above BottomTabBar.
@@ -46,7 +47,8 @@ export function MiniPlayer() {
   // A track is allowed to be paused while its URL is still resolving. The
   // player starts in `playing=true`, so loading must never lock the pause
   // control once playback has been requested.
-  const isLoading = track.audioUrl === undefined && playing;
+  const loadingTrackId = usePlayer((s) => s.loadingTrackId);
+  const isLoading = playing && !error && (loadingTrackId === track.id || track.audioUrl === undefined);
   // Preview streams are capped at 15s; durations fill in from the engine
   // once media metadata loads (see setTrackDuration).
   const dur = isPreview ? 15 : (track.durationSeconds ?? 0);
@@ -175,9 +177,7 @@ export function MiniPlayer() {
               <p className="text-sm font-semibold text-white truncate leading-tight">
                 {track.title}
               </p>
-              <p className="text-xs text-white/60 truncate leading-tight mt-0.5">
-                {track.artistName}
-              </p>
+              {isLoading ? <TrackLoading label /> : <p className="text-xs text-white/60 truncate leading-tight mt-0.5">{track.artistName}</p>}
             </div>
           </button>
 
@@ -196,12 +196,13 @@ export function MiniPlayer() {
               type="button"
               onClick={togglePlay}
               className="w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center text-white hover:text-white/80 active:scale-90 transition-all cursor-pointer rounded-full hover:bg-white/10"
-              aria-label={playing ? "Pause" : "Play"}
+              aria-label={isLoading ? `Loading ${track.title} — tap to pause` : playing ? "Pause" : "Play"}
+              aria-busy={isLoading || undefined}
             >
-              {playing ? (
+              {isLoading ? (
+                <Loader2 className="size-5 animate-spin motion-reduce:animate-none" />
+              ) : playing ? (
                 <Pause className="size-5 fill-white" />
-              ) : isLoading ? (
-                <Loader2 className="size-5 animate-spin" />
               ) : (
                 <Play className="size-5 fill-white" />
               )}

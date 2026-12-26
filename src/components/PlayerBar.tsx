@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { StorageImage } from "@/components/StorageImage";
+import { TrackLoading } from "@/components/TrackLoading";
 import { usePlayer } from "@/stores/player";
 import { buildShuffleDeck } from "@/stores/play-order";
 import { useAuth } from "@/hooks/use-auth";
@@ -146,6 +147,13 @@ export function PlayerBar({ audioOnly = false }: { audioOnly?: boolean } = {}) {
   const updatePlayProgressFn = useServerFn(updatePlayProgress);
 
   const [loading, setLoading] = useState(false);
+  const wasLoadingRef = useRef(false);
+  useEffect(() => {
+    const st = usePlayer.getState();
+    if (loading && st.track) st.setLoadingTrack(st.track.id);
+    else if (!loading && wasLoadingRef.current) st.setLoadingTrack(null);
+    wasLoadingRef.current = loading;
+  }, [loading]);
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
 
@@ -1109,6 +1117,8 @@ export function PlayerBar({ audioOnly = false }: { audioOnly?: boolean } = {}) {
           audio.removeEventListener("playing", onPlaying);
           audio.removeEventListener("play", onPlay);
           audio.removeEventListener("error", onError);
+          audio.removeEventListener("waiting", onWaiting);
+          audio.removeEventListener("stalled", onWaiting);
           if (audioEventsCleanupRef.current === cleanupEvents) {
             audioEventsCleanupRef.current = null;
           }
@@ -1142,6 +1152,11 @@ export function PlayerBar({ audioOnly = false }: { audioOnly?: boolean } = {}) {
               audio.play().catch(() => {});
             }
           }
+        };
+        const onWaiting = () => {
+          // Mid-song buffering on slow Zambian data: show Loading… again
+          // instead of a frozen Pause icon. Cleared by canplay/playing.
+          if (isCurrentTrack() && usePlayer.getState().playing) setLoading(true);
         };
         const onPlay = () => {
           if (isCurrentTrack()) setLoading(false);
@@ -1177,6 +1192,8 @@ export function PlayerBar({ audioOnly = false }: { audioOnly?: boolean } = {}) {
         audio.addEventListener("play", onPlay);
         audio.addEventListener("playing", onPlaying);
         audio.addEventListener("error", onError);
+        audio.addEventListener("waiting", onWaiting);
+        audio.addEventListener("stalled", onWaiting);
         audioEventsCleanupRef.current = cleanupEvents;
 
         // COLD-START GATE (synchronous — the checks above read React state,
@@ -2103,13 +2120,14 @@ export function PlayerBar({ audioOnly = false }: { audioOnly?: boolean } = {}) {
                   // failed one (retryNonce) via the play-state sync effect.
                   onClick={() => togglePlay()}
                   className="bg-foreground text-background p-4 rounded-full hover:scale-105 transition-transform"
-                  aria-label={playing ? "Pause" : "Play"}
+                  aria-label={loading && playing ? `Loading ${track.title} — tap to pause` : playing ? "Pause" : "Play"}
+                  aria-busy={(loading && playing) || undefined}
                   title={error ? "Retry" : undefined}
                 >
-                  {playing ? (
+                  {loading && playing ? (
+                    <Loader2 className="size-6 animate-spin motion-reduce:animate-none" />
+                  ) : playing ? (
                     <Pause className="size-6" />
-                  ) : loading ? (
-                    <Loader2 className="size-6 animate-spin" />
                   ) : (
                     <Play className="size-6 ml-0.5" />
                   )}
@@ -2294,7 +2312,9 @@ export function PlayerBar({ audioOnly = false }: { audioOnly?: boolean } = {}) {
                   </p>
                 )}
 
-                {artistId ? (
+                {loading && playing ? (
+                  <TrackLoading label />
+                ) : artistId ? (
                   <Link
                     to="/artists/$id"
                     params={{ id: artistId }}
@@ -2355,13 +2375,14 @@ export function PlayerBar({ audioOnly = false }: { audioOnly?: boolean } = {}) {
                   // dead button (tap pauses pending / retries failed).
                   onClick={() => togglePlay()}
                   className="bg-white text-black p-2 rounded-full hover:scale-105 transition-transform"
-                  aria-label={playing ? "Pause" : "Play"}
+                  aria-label={loading && playing ? `Loading ${track.title} — tap to pause` : playing ? "Pause" : "Play"}
+                  aria-busy={(loading && playing) || undefined}
                   title={error ? "Retry" : undefined}
                 >
-                  {playing ? (
+                  {loading && playing ? (
+                    <Loader2 className="size-4 animate-spin motion-reduce:animate-none" />
+                  ) : playing ? (
                     <Pause className="size-4" />
-                  ) : loading ? (
-                    <Loader2 className="size-4 animate-spin" />
                   ) : (
                     <Play className="size-4 ml-0.5" />
                   )}

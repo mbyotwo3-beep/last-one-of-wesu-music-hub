@@ -14,6 +14,7 @@ import { CoverArt } from "@/components/CoverArt";
 import { ShareMenu } from "@/components/ShareMenu";
 import { PlaylistCover } from "@/components/PlaylistCover";
 import { startWithAutoQueue } from "@/lib/auto-queue";
+import { TrackLoading } from "@/components/TrackLoading";
 
 type Artist = { id: string; name: string } | null | undefined;
 
@@ -52,6 +53,7 @@ export function TrackCard({ song }: { song: TrackCardSong }) {
 
   const isCurrentTrack = currentTrackId === song.id;
   const isPlayingThisTrack = playing && isCurrentTrack;
+  const isLoadingThisTrack = usePlayer((s) => s.loadingTrackId === song.id && s.playing && !s.error);
 
   const handleSave = (e?: React.MouseEvent) => {
     e?.stopPropagation();
@@ -108,18 +110,21 @@ export function TrackCard({ song }: { song: TrackCardSong }) {
           className="w-full h-full"
         />
         <div
-          className={`absolute inset-0 bg-black/40 ${isPlayingThisTrack ? "opacity-100" : "opacity-0 group-hover:opacity-100"} transition-opacity flex items-end justify-end p-2`}
+          className={`absolute inset-0 bg-black/40 ${isPlayingThisTrack || isLoadingThisTrack ? "opacity-100" : "opacity-0 group-hover:opacity-100"} transition-opacity flex items-end justify-end p-2`}
         >
           <button
             type="button"
             onPointerDown={warmThis}
             onFocus={warmThis}
             onClick={handlePlay}
-            aria-label={dim ? `Not downloaded — ${song.title}` : isPlayingThisTrack ? `Pause ${song.title}` : `Play ${song.title}`}
+            aria-label={dim ? `Not downloaded — ${song.title}` : isLoadingThisTrack ? `Loading ${song.title} — tap to pause` : isPlayingThisTrack ? `Pause ${song.title}` : `Play ${song.title}`}
+            aria-busy={isLoadingThisTrack || undefined}
             className="size-11 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition-transform cursor-pointer"
           >
             {dim ? (
               <Download className="size-4" />
+            ) : isLoadingThisTrack ? (
+              <TrackLoading />
             ) : isPlayingThisTrack ? (
               <Pause className="size-4 fill-current" />
             ) : (
