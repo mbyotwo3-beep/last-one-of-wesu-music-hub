@@ -50,7 +50,7 @@
  * src/lib/media-cache-policy.ts (constants below must stay in sync).
  */
 
-const VERSION = "v8";
+const VERSION = "v9";
 const SHELL_CACHE = `wesu-shell-${VERSION}`;
 const ASSET_CACHE = `wesu-assets-${VERSION}`;
 const IMAGE_CACHE = "wesu-images-v1"; // decoupled: shell bumps must not wipe covers
@@ -126,7 +126,9 @@ async function putShell(request, response) {
   if (!type.includes("text/html")) return;
   try {
     const cache = await caches.open(SHELL_CACHE);
-    await cache.put(request, response.clone());
+    const headers = new Headers(response.headers);
+    headers.set("x-wesu-shell-at", String(Date.now()));
+    await cache.put(request, new Response(response.clone().body, { status: 200, headers }));
   } catch {
     /* quota or private mode — offline fallback simply will not be available */
   }
@@ -627,6 +629,24 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+
+/** Routes whose shell may paint instantly while the network refreshes it. */
+const SHELL_RACE_PATHS = new Set([
+  "/", "/browse", "/downloads", "/library", "/liked-songs", "/search",
+  "/albums", "/artists", "/new-music", "/hot-tracks", "/must-have",
+  "/songs", "/playlists", "/get-app",
+]);
+const SHELL_RACE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
+function shellRaceEligible(pathname) {
+  return SHELL_RACE_PATHS.has(pathname);
+}
+
+function shellFreshEnough(cached) {
+  const at = Number(cached.headers.get("x-wesu-shell-at"));
+  return Number.isFinite(at) && at > 0 && Date.now() - at < SHELL_RACE_MAX_AGE_MS;
+}
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
@@ -707,31 +727,54 @@ self.addEventListener("fetch", (event) => {
   // Never intercept unregistered music, purchases, or the API.
   if (shouldNeverCache(url)) return;
 
-  // --- navigation: the app shell. Network first, cached copy as the fallback.
+  // --- navigation: the app shell. Apple Music pattern: a repeat open must
+  // paint instantly from the phone, not wait out a 1.5s Zambian TTFB. The
+  // network fetch starts FIRST and always runs to completion in the
+  // background (updating the cached shell), so web fixes still land with no
+  // rebuild; the cached copy is only served when the network is slower than
+  // the race budget. Allowlisted public/listener routes only — auth,
+  // checkout, admin and account pages always wait for the live server, and
+  // entitlement/payment state is never read from the shell (client queries
+  // revalidate it). A shell older than a day never wins the race.
   if (request.mode === "navigate") {
     event.respondWith(
       (async () => {
-        try {
-          const res = await fetch(request);
+        const network = fetch(request).then((res) => {
           try {
             event.waitUntil(putShell(request, res.clone()));
           } catch { /* shell cache is best-effort */ }
           event.waitUntil(deferredPrecache());
           return res;
+        });
+        // Prevent an unhandled rejection when the cache wins the race and
+        // the background fetch later fails (offline mid-open).
+        network.catch(() => {});
+        let cached = null;
+        try {
+          const cache = await caches.open(SHELL_CACHE);
+          cached =
+            (await cache.match(request, { ignoreSearch: true })) ||
+            (await cache.match("/", { ignoreSearch: true }));
+        } catch (cacheErr) {
+          console.warn("sw shell cache unavailable", cacheErr);
+        }
+        if (cached && shellRaceEligible(url.pathname) && shellFreshEnough(cached)) {
+          const hints = connectionHints();
+          const constrained =
+            hints && (hints.saveData || hints.effectiveType === "slow-2g" || hints.effectiveType === "2g");
+          const budgetMs = constrained ? 250 : 700;
+          const winner = await Promise.race([
+            network.then((res) => ({ res })).catch(() => null),
+            new Promise((ok) => setTimeout(() => ok(null), budgetMs)),
+          ]);
+          if (winner && winner.res) return winner.res;
+          event.waitUntil(network.catch(() => {}));
+          return cached;
+        }
+        try {
+          return await network;
         } catch (err) {
-          // The cache itself can fail to open (quota, private mode): the
-          // original network error is still the honest answer then.
-          try {
-            const cache = await caches.open(SHELL_CACHE);
-            const exact = await cache.match(request, { ignoreSearch: true });
-            if (exact) return exact;
-            // Fall back to "/" so a deep link still opens the app rather than a
-            // dead end. The client-side router restores the intended route.
-            const root = await cache.match("/", { ignoreSearch: true });
-            if (root) return root;
-          } catch (cacheErr) {
-            console.warn("sw shell-fallback cache unavailable", cacheErr);
-          }
+          if (cached) return cached;
           throw err;
         }
       })(),

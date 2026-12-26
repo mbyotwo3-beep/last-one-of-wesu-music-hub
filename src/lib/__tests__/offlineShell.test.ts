@@ -45,21 +45,24 @@ describe("navigation falls back to a cached shell", () => {
     expect(fetchHandler()).toContain('request.mode === "navigate"');
   });
 
-  it("tries the network FIRST", () => {
-    // Network-first is what keeps web fixes reaching installed apps with no
-    // rebuild. Cache-first here would freeze every listener on whatever build
-    // they first opened.
+  it("starts the network FIRST, cache only wins a slow race", () => {
+    // The fetch starts before any cache lookup and always completes in the
+    // background (updating the shell), so web fixes still reach installed
+    // apps with no rebuild. The cached shell paints only when the network
+    // misses the race budget on an allowlisted route — pure cache-first
+    // would freeze listeners on their first build.
     const h = fetchHandler();
     const nav = h.slice(h.indexOf('request.mode === "navigate"'));
-    expect(nav).toMatch(/await fetch\(request\)/);
-    expect(nav.indexOf("await fetch(request)")).toBeLessThan(
+    expect(nav.indexOf("fetch(request)")).toBeLessThan(
       nav.indexOf("caches.open(SHELL_CACHE)"),
     );
+    expect(nav).toContain("Promise.race");
+    expect(nav).toContain("shellRaceEligible");
   });
 
   it("serves the cached shell when the fetch throws", () => {
     const h = fetchHandler();
-    expect(h).toMatch(/catch[\s\S]{0,400}cache\.match/);
+    expect(h).toContain("if (cached) return cached;");
   });
 
   it("falls back to the root shell for a deep link it never cached", () => {

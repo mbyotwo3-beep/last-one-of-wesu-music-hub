@@ -21,6 +21,10 @@ export const getRouter = () => {
         refetchOnMount: false,
         refetchOnReconnect: false,
         staleTime: 5 * 60 * 1000, // 5 minutes
+        // Keep visited screens' data in memory for half an hour: going
+        // back to Library/Browse repaints instantly instead of refetching
+        // on a slow link (staleTime still governs freshness).
+        gcTime: 30 * 60 * 1000,
       },
     },
   });
@@ -44,6 +48,10 @@ export const getRouter = () => {
     defaultViewTransition: true,
     // Preloaded route data stays fresh for 30s: hovering the same link
     // repeatedly no longer refetches on every intent.
+    // Preload route chunk + loader on intent (hover / touch-down): the tap
+    // itself then paints instantly, the way the native apps feel. Intent
+    // only — nothing prefetches unasked on metered data.
+    defaultPreload: "intent",
     defaultPreloadStaleTime: 30_000,
   });
 

@@ -185,12 +185,31 @@ export function useOfflineList<T>(
     () => options.queryKey.filter((p) => p != null).join(":"),
     [options.queryKey],
   );
+  // Apple Music pattern: last-known list paints INSTANTLY on reopen, fresh
+  // data replaces it behind the scenes. placeholderData (not initialData)
+  // keeps the query fetching and never writes the snapshot into the query
+  // cache as if it were fresh. Loader-seeded pages keep their SSR data.
+  const cachedSnapshot = useMemo(
+    () =>
+      options.initialData !== undefined
+        ? undefined
+        : normalizeListData<T>(
+            (loadSnapshot<T>(key, scope) ?? undefined) as T | undefined,
+            key,
+            !options.objectData,
+          ),
+    // Snapshot is a first-paint seed only; re-reading it mid-session would
+    // fight the live query. Key/scope identify the list.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [key, scope],
+  );
   const query = useQuery({
     queryKey: options.queryKey,
     queryFn: options.queryFn,
     enabled: options.enabled,
     staleTime: options.staleTime,
     initialData: options.initialData,
+    placeholderData: cachedSnapshot,
     retry: online ? undefined : false,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } as any) as {
@@ -212,14 +231,7 @@ export function useOfflineList<T>(
     if (data !== undefined) saveSnapshot(key, data, scope);
   }, [key, data, scope]);
 
-  const snapshot =
-    data !== undefined || online
-      ? undefined
-      : normalizeListData<T>(
-          (loadSnapshot<T>(key, scope) ?? undefined) as T | undefined,
-          key,
-          !options.objectData,
-        );
+  const snapshot = data !== undefined || online ? undefined : cachedSnapshot;
   const resolved = data ?? snapshot;
   return {
     data: resolved,
