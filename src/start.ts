@@ -2,6 +2,7 @@ import { createStart, createMiddleware } from "@tanstack/react-start";
 
 import { renderErrorPage } from "./lib/error-page";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
+import { withPublicPageCache } from "./lib/cache-headers";
 
 const errorMiddleware = createMiddleware().server(async ({ next }) => {
   try {
@@ -50,7 +51,9 @@ const serverFnNoStoreMiddleware = createMiddleware().server(async ({ request, ne
       headers,
     });
   }
-  return response;
+  // Public pages: browser + Vercel edge cache (see lib/cache-headers).
+  // Everything else (auth/checkout/admin/account/API) passes through.
+  return response instanceof Response ? withPublicPageCache(request, response) : response;
 });
 
 export const startInstance = createStart(() => ({

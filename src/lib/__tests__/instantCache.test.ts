@@ -52,8 +52,34 @@ describe("router + edge", () => {
     const bySource = Object.fromEntries(
       vercel.headers.map((h: any) => [h.source, h.headers[0].value]),
     );
-    expect(bySource["/browse"]).toContain("stale-while-revalidate=600");
+    expect(bySource["/browse"]).toContain("stale-while-revalidate=3600");
     expect(bySource["/assets/(.*)"]).toContain("immutable");
     expect(bySource["/sw.js"]).toContain("must-revalidate");
+  });
+});
+
+import { isPublicCacheablePage, withPublicPageCache } from "../cache-headers";
+
+describe("browser + edge page cache", () => {
+  const html = () => new Response("<html/>", { headers: { "content-type": "text/html" } });
+  it("public catalogue pages get browser SWR + Vercel CDN headers", () => {
+    const res = withPublicPageCache(new Request("https://www.wesuplus.com/browse"), html());
+    expect(res.headers.get("cache-control")).toBe("public, max-age=60, stale-while-revalidate=3600");
+    expect(res.headers.get("vercel-cdn-cache-control")).toContain("s-maxage=300");
+    expect(res.headers.get("cdn-cache-control")).toContain("stale-while-revalidate=3600");
+    expect(isPublicCacheablePage(new Request("https://www.wesuplus.com/albums/abc"), html())).toBe(true);
+  });
+  it("auth/checkout/admin/account/API and credentialed requests never shared-cache", () => {
+    for (const p of ["/auth", "/checkout", "/admin", "/profile", "/library", "/api/public/sitemap", "/albums/abc/edit"]) {
+      expect(isPublicCacheablePage(new Request(`https://www.wesuplus.com${p}`), html())).toBe(false);
+    }
+    expect(isPublicCacheablePage(new Request("https://www.wesuplus.com/browse", { headers: { cookie: "sb-x=1" } }), html())).toBe(false);
+    expect(isPublicCacheablePage(new Request("https://www.wesuplus.com/browse", { method: "POST" }), html())).toBe(false);
+  });
+  it("static pins: logos/images/robots long browser cache, assets immutable", () => {
+    const bySource = Object.fromEntries(vercel.headers.map((h: any) => [h.source, h.headers[0].value]));
+    expect(bySource["/images/(.*)"]).toContain("max-age=86400");
+    expect(bySource["/robots.txt"]).toContain("max-age=86400");
+    expect(bySource["/browse"]).toContain("max-age=60");
   });
 });
