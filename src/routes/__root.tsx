@@ -63,7 +63,6 @@ import { FX_STALE_MS, getFxRate } from "../lib/fx.functions";
  *  - NowPlayingSheet: only reachable after a track is playing and the
  *    mini-player is tapped; loads on first open (and is warmed at idle
  *    once a track exists, so the tap itself does not wait on the network).
- *  - DeviceSetupNudge: native-app only; web listeners never download it.
  * React.lazy alone would still fetch at hydration render, so each is
  * gated on state that starts false on server AND first client render —
  * no hydration mismatch, and the fetch starts only when the gate opens.
@@ -76,9 +75,6 @@ const LazyNavbar = lazy(() =>
 );
 const LazyNowPlayingSheet = lazy(() =>
   importWithRetry(() => import("../components/mobile/NowPlayingSheet")).then((m) => ({ default: m.NowPlayingSheet })),
-);
-const LazyDeviceSetupNudge = lazy(() =>
-  importWithRetry(() => import("../components/DeviceSetupNudge")).then((m) => ({ default: m.DeviceSetupNudge })),
 );
 
 /**
@@ -674,7 +670,6 @@ function RootComponent() {
               className={`flex-1 outline-none pt-[calc(var(--safe-area-inset-top,env(safe-area-inset-top))+3rem)] lg:pt-0 lg:pb-0 ${hasTrack ? "pb-[calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom))+7.5rem)]" : "pb-[calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom))+4rem)]"}`}
             >
               <OfflineLifecycle />
-              <GatedLazy when={platform === "native"} component={LazyDeviceSetupNudge} />
               <Outlet />
             </main>
             {/* Single audio engine + desktop UI. Stays mounted at all

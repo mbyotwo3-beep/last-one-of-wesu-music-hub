@@ -70,14 +70,14 @@ export function OfflineLifecycle() {
         // first tap after the signal drops filters instead of streaming.
         useOfflineMode.getState().setEnabled(true);
         toast("You're offline", {
-          description: "Downloaded songs keep playing.",
+          description: "Your downloads are still available.",
         });
       } else if (edge === "went-online") {
         useOfflineMode.getState().setEnabled(false);
         if (wasOffline.current) {
           wasOffline.current = false;
           toast.success("Back online", {
-            description: "Stream anything, or keep playing downloads.",
+            description: "Stream anything, or listen to your downloads.",
             action: {
               label: "Browse",
               onClick: () => navigate({ to: "/browse" }),

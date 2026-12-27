@@ -63,7 +63,6 @@ const ROUTES = [
 const BUNDLE_MARKERS = [
   ["offline snapshot cache", "wesu:snap:"],
   ["notification permission ask", "wesu:notif-asked"],
-  ["battery optimisation nudge", "Keep music playing when the screen is off"],
   ["public downloads route", "My downloads"],
   // Shipped with the workflow-fix batch — the fixes users report as "the
   // site doesn't work". Losing any of these on a redeploy is a silent
@@ -86,6 +85,10 @@ const BUNDLE_MARKERS = [
 ];
 
 const MUST_NOT_SHIP = [
+  ["no keep-playing prompt", "Keep music playing when the screen is off"],
+  ["no screen-off copy", "Music keeps going with your screen off"],
+  ["no lock-screen nudge", "Turn on notifications for lock-screen"],
+  ["no keep-playing toast", "Downloaded songs keep playing"],
   ["no playlist unlock panel", "Unlock this shared playlist"],
   ["no playlist bundle checkout", "Continue to checkout — ZMW"],
 ];

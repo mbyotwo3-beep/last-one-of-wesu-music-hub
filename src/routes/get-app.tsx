@@ -24,7 +24,7 @@ export const Route = createFileRoute("/get-app")({
       {
         name: "description",
         content:
-          "Get the Wesu+ mobile app on Google Play — offline listening, background play and more. App coming soon for iOS.",
+          "Get the Wesu+ mobile app on Google Play — offline listening and more. App coming soon for iOS.",
       },
     ],
   }),
@@ -47,12 +47,12 @@ const features = [
   {
     icon: WifiOff,
     title: "Listen with no data.",
-    body: "Your downloads keep playing on the bus, in flight mode, anywhere.",
+    body: "Your downloads work on the bus, in flight mode, anywhere.",
   },
   {
     icon: Music2,
-    title: "Background play.",
-    body: "Music keeps going with your screen off, from the lock screen.",
+    title: "Your library, anywhere.",
+    body: "Albums, artists and your queue, ready when you open the app.",
   },
 ];
 
@@ -108,7 +108,7 @@ function GetAppPage() {
           </div>
           <h1 className="text-4xl font-black tracking-tight mb-3">Take Wesu+ anywhere</h1>
           <p className="text-muted-foreground text-lg leading-relaxed max-w-md mx-auto">
-            Get the mobile app for offline listening, background play, and a native music experience
+            Get the mobile app for offline listening and a native music experience
             — on Google Play. App coming soon for iOS.
           </p>
         </div>
