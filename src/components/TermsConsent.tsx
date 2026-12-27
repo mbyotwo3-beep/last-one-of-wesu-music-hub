@@ -16,6 +16,8 @@ type TermsConsentProps = {
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
   disabled?: boolean;
+  /** Highlight the box when a gated action (e.g. Google) needs agreement first. */
+  invalid?: boolean;
 };
 
 const terms = {
@@ -48,14 +50,20 @@ const terms = {
   },
 } as const;
 
-export function TermsConsent({ kind, checked, onCheckedChange, disabled }: TermsConsentProps) {
+export function TermsConsent({ kind, checked, onCheckedChange, disabled, invalid }: TermsConsentProps) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const copy = terms[kind];
   const label = kind === "artist" ? "Artist Terms & Conditions" : "Listener Terms & Conditions";
 
   return (
-    <div className="space-y-3 rounded-xl border border-white/10 bg-background/30 p-4">
+    <div
+      className={`space-y-3 rounded-xl border bg-background/30 p-4 transition-colors ${
+        invalid && !checked
+          ? "border-amber-400/70 ring-2 ring-amber-400/40"
+          : "border-white/10"
+      }`}
+    >
       <div className="flex items-start gap-3">
         <label htmlFor={id} className="relative mt-0.5 shrink-0 cursor-pointer">
           <input
@@ -64,6 +72,7 @@ export function TermsConsent({ kind, checked, onCheckedChange, disabled }: Terms
             checked={checked}
             onChange={(event) => onCheckedChange(event.target.checked)}
             disabled={disabled}
+            aria-invalid={invalid && !checked ? true : undefined}
             className="peer sr-only"
           />
           <span

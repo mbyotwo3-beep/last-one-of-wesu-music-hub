@@ -36,6 +36,24 @@ export function googleRedirectTo(isNative: boolean, origin: string, intent: Goog
   return returnTo.toString();
 }
 
+/**
+ * Terms gate for Google sign-in: agreement comes BEFORE Google loads.
+ * Not agreed → no OAuth call, no navigation, no error page — the auth
+ * screen shows this prompt inline next to the button and highlights
+ * the consent checkbox instead.
+ */
+export const GOOGLE_TERMS_PROMPT =
+  "Please tick “I have read and agree” above first — then tap Continue with Google.";
+
+export function googleTermsGate(agreedToTerms: boolean): {
+  canContinue: boolean;
+  prompt: string | null;
+} {
+  return agreedToTerms
+    ? { canContinue: true, prompt: null }
+    : { canContinue: false, prompt: GOOGLE_TERMS_PROMPT };
+}
+
 export function friendlyGoogleError(message: string): string {
   if (/unsupported provider|provider is not enabled/i.test(message)) {
     return "Google sign-in is being switched on — please sign in with email for now.";

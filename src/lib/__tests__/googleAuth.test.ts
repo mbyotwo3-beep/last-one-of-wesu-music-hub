@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { friendlyGoogleError, googleRedirectTo, NATIVE_AUTH_CALLBACK } from "../google-auth";
+import {
+  friendlyGoogleError,
+  googleRedirectTo,
+  googleTermsGate,
+  GOOGLE_TERMS_PROMPT,
+  NATIVE_AUTH_CALLBACK,
+} from "../google-auth";
 
 describe("googleRedirectTo", () => {
   it("native returns via the app deep link", () => {
@@ -27,5 +33,17 @@ describe("googleRedirectTo", () => {
 describe("friendlyGoogleError", () => {
   it("maps a disabled provider to a plain message", () => {
     expect(friendlyGoogleError("Unsupported provider: provider is not enabled")).toContain("email");
+  });
+});
+
+describe("googleTermsGate", () => {
+  it("blocks Google before agreement, with an inline prompt (no error page)", () => {
+    const gate = googleTermsGate(false);
+    expect(gate.canContinue).toBe(false);
+    expect(gate.prompt).toBe(GOOGLE_TERMS_PROMPT);
+    expect(gate.prompt).toContain("agree");
+  });
+  it("allows Google once terms are agreed", () => {
+    expect(googleTermsGate(true)).toEqual({ canContinue: true, prompt: null });
   });
 });

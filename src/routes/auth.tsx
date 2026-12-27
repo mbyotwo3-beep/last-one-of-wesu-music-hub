@@ -3,7 +3,7 @@ import { NOINDEX_META } from "@/lib/seo";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
-import { friendlyGoogleError, googleRedirectTo } from "@/lib/google-auth";
+import { friendlyGoogleError, googleRedirectTo, googleTermsGate } from "@/lib/google-auth";
 import { Music, Mail, Lock, User, ArrowRight, Eye, EyeOff } from "lucide-react";
 import { toggleFollow } from "@/lib/follow.functions";
 import { saveTrack, unsaveTrack } from "@/lib/saved-tracks.functions";
@@ -72,6 +72,14 @@ function AuthPage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
+  // Set when Google is tapped before agreeing: inline prompt + highlighted
+  // checkbox, never an error banner/page and Google never loads.
+  const [termsPrompt, setTermsPrompt] = useState<string | null>(null);
+  const termsConsentRef = useRef<HTMLDivElement>(null);
+  const handleTermsChange = (checked: boolean) => {
+    setAgreedToTerms(checked);
+    if (checked) setTermsPrompt(null);
+  };
   // Enter-advance refs: phone keyboards show Next/Go and move through the
   // form instead of submitting early or hiding behind the keyboard.
   const nameRef = useRef<HTMLInputElement>(null);
@@ -464,12 +472,15 @@ function AuthPage() {
             </div>
           </div>
           {mode === "signup" && (
-            <TermsConsent
-              kind="listener"
-              checked={agreedToTerms}
-              onCheckedChange={setAgreedToTerms}
-              disabled={loading}
-            />
+            <div ref={termsConsentRef}>
+              <TermsConsent
+                kind="listener"
+                checked={agreedToTerms}
+                onCheckedChange={handleTermsChange}
+                disabled={loading}
+                invalid={!!termsPrompt}
+              />
+            </div>
           )}
           <button
             type="submit"
@@ -502,23 +513,33 @@ function AuthPage() {
             </div>
             {mode === "signin" && (
               <div className="mt-4">
-                <TermsConsent
-                  kind="listener"
-                  checked={agreedToTerms}
-                  onCheckedChange={setAgreedToTerms}
-                  disabled={loading}
-                />
+                <div ref={termsConsentRef}>
+                  <TermsConsent
+                    kind="listener"
+                    checked={agreedToTerms}
+                    onCheckedChange={handleTermsChange}
+                    disabled={loading}
+                    invalid={!!termsPrompt}
+                  />
+                </div>
               </div>
             )}
             <button
               type="button"
               onClick={async () => {
-                if (!agreedToTerms) {
-                  setError(
-                    "Review and agree to the Listener Terms & Conditions before continuing with Google.",
-                  );
+                // Agreement BEFORE Google loads: not agreed → inline prompt,
+                // highlighted checkbox, no OAuth call, no error page.
+                const gate = googleTermsGate(agreedToTerms);
+                if (!gate.canContinue) {
+                  setTermsPrompt(gate.prompt);
+                  const box = termsConsentRef.current;
+                  box?.scrollIntoView({ block: "center", behavior: "smooth" });
+                  box?.querySelector<HTMLInputElement>('input[type="checkbox"]')?.focus({
+                    preventScroll: true,
+                  });
                   return;
                 }
+                setTermsPrompt(null);
                 setLoading(true);
                 try {
                   stashPendingAction(sessionStorage, {
@@ -557,7 +578,11 @@ function AuthPage() {
                 }
               }}
               disabled={loading}
-              className="w-full mt-6 py-3 bg-card border border-white/10 rounded-xl font-semibold hover:bg-white/5 transition-all flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer hover:scale-105"
+              aria-disabled={!agreedToTerms || undefined}
+              aria-describedby="google-terms-hint"
+              className={`w-full mt-6 py-3 bg-card border border-white/10 rounded-xl font-semibold transition-all flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer ${
+                agreedToTerms ? "hover:bg-white/5 hover:scale-105" : "opacity-60"
+              }`}
             >
               <svg className="size-4" viewBox="0 0 24 24">
                 <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.19 3.33v2.77h3.55c2.08-1.92 3.28-4.74 3.28-8.11z" />
@@ -567,6 +592,19 @@ function AuthPage() {
               </svg>
               Continue with Google
             </button>
+            <p
+              id="google-terms-hint"
+              role={termsPrompt ? "alert" : undefined}
+              aria-live="polite"
+              className={`mt-2 min-h-5 text-center text-xs ${
+                termsPrompt ? "font-medium text-amber-300" : "text-muted-foreground"
+              }`}
+            >
+              {termsPrompt ??
+                (agreedToTerms
+                  ? "Terms agreed — you can continue with Google."
+                  : "Agree to the Terms & Conditions above to continue with Google.")}
+            </p>
           </>
         </div>
 
@@ -574,6 +612,7 @@ function AuthPage() {
           <button
             onClick={() => {
               setMode(mode === "signin" ? "signup" : "signin");
+              setTermsPrompt(null);
               setError(null);
               setNotice(null);
             }}
