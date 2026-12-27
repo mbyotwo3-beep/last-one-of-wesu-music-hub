@@ -5,7 +5,6 @@ import {
   SkipForward,
   SkipBack,
   Radio,
-  ListMusic,
   AlertTriangle,
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
@@ -14,6 +13,7 @@ import { StorageImage } from "@/components/StorageImage";
 import { useTrackMeta } from "@/hooks/use-track-meta";
 import { useState } from "react";
 import { TrackLoading } from "@/components/TrackLoading";
+import { QueueIcon } from "@/components/QueueIcon";
 
 /**
  * Persistent mini player rendered above BottomTabBar.
@@ -223,7 +223,7 @@ export function MiniPlayer() {
               className="w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center text-white/80 hover:text-white active:scale-90 transition-all cursor-pointer rounded-full hover:bg-white/10"
               aria-label="Queue"
             >
-              <ListMusic className="size-4 fill-white/80" />
+              <QueueIcon className="size-5" />
             </button>
           </div>
         </div>

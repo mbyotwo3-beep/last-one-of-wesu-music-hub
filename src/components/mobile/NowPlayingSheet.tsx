@@ -10,7 +10,6 @@ import {
   SkipForward,
   Volume2,
   Loader2,
-  ListMusic,
   X,
   Radio,
 } from "lucide-react";
@@ -26,6 +25,7 @@ import { useSavedTrack } from "@/hooks/use-saved-track";
 import { useIsNative } from "@/hooks/use-platform";
 import { DownloadButton } from "@/components/DownloadButton";
 import { getAudio } from "@/lib/audio";
+import { QueueIcon } from "@/components/QueueIcon";
 
 function formatTime(s: number): string {
   const m = Math.floor(s / 60);
@@ -251,30 +251,7 @@ export function NowPlayingSheet() {
           >
             <ChevronDown className="size-6" />
           </button>
-          <div className="text-center">
-            {/* Queue toggle: icon-only (CEO 27 Dec), but unmistakably a
-                button — raised pill, border, shadow, 44px touch target,
-                press scale, queue-count badge, filled active state. */}
-            <button
-              type="button"
-              onClick={() => setShowQueue(!showQueue)}
-              aria-label={showQueue ? "Now Playing" : "Queue"}
-              aria-pressed={showQueue}
-              title={showQueue ? "Now Playing" : "Queue"}
-              className={`relative flex h-11 min-w-14 items-center justify-center rounded-full border px-4 shadow-lg shadow-black/40 backdrop-blur transition-all cursor-pointer active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${
-                showQueue
-                  ? "border-primary/60 bg-primary text-white hover:bg-primary/90"
-                  : "border-white/20 bg-white/10 text-white hover:bg-white/20"
-              }`}
-            >
-              {showQueue ? <Music2 className="size-5" /> : <ListMusic className="size-5" />}
-              {!showQueue && queue.length > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold leading-none text-white ring-2 ring-black/60">
-                  {queue.length > 99 ? "99+" : queue.length}
-                </span>
-              )}
-            </button>
-          </div>
+          <p className="text-sm font-semibold text-white">{showQueue ? "Queue" : "Now Playing"}</p>
           <button
             onClick={() => {
               usePlayer.getState().exitSong();
@@ -485,6 +462,21 @@ export function NowPlayingSheet() {
             {repeat === "one" && (
               <span className="absolute bottom-0 right-0 text-[8px] font-bold text-primary">1</span>
             )}
+          </button>
+        </div>
+
+        {/* Spotify-style bottom row: queue icon bottom-right, plain
+            three-line glyph, no pill (CEO 27 Dec). */}
+        <div className="flex items-center justify-end px-6 mb-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setShowQueue(!showQueue)}
+            aria-label={showQueue ? "Now Playing" : "Queue"}
+            aria-pressed={showQueue}
+            title={showQueue ? "Now Playing" : "Queue"}
+            className={`size-11 -mr-2 flex items-center justify-center rounded-full transition-all cursor-pointer active:scale-90 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${showQueue ? "text-primary" : "text-white hover:text-white/80"}`}
+          >
+            <QueueIcon className="size-6" />
           </button>
         </div>
 

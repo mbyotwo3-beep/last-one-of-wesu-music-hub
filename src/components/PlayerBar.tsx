@@ -15,11 +15,11 @@ import {
   Repeat,
   Repeat1,
   Shuffle,
-  ListMusic,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { StorageImage } from "@/components/StorageImage";
 import { TrackLoading } from "@/components/TrackLoading";
+import { QueueIcon } from "@/components/QueueIcon";
 import { usePlayer } from "@/stores/player";
 import { buildShuffleDeck } from "@/stores/play-order";
 import { useAuth } from "@/hooks/use-auth";
@@ -2455,7 +2455,7 @@ export function PlayerBar({ audioOnly = false }: { audioOnly?: boolean } = {}) {
                 aria-label="Queue"
                 title="Queue"
               >
-                <ListMusic className="size-4" />
+                <QueueIcon className="size-5" />
               </Link>
               <div className="flex items-center gap-2">
                 <button
