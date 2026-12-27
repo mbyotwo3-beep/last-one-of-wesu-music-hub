@@ -11,7 +11,7 @@ import { Link } from "@tanstack/react-router";
 import { usePlayer } from "@/stores/player";
 import { StorageImage } from "@/components/StorageImage";
 import { useTrackMeta } from "@/hooks/use-track-meta";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { TrackLoading } from "@/components/TrackLoading";
 import { QueueIcon } from "@/components/QueueIcon";
 
@@ -41,13 +41,25 @@ export function MiniPlayer() {
   const [showQueue, setShowQueue] = useState(false);
   const { data: meta } = useTrackMeta(track?.id);
   const trackPrice: number = Number(meta?.price ?? 0);
+  // This hook MUST sit above the `if (!track) return null` below. It was
+  // declared after it (6d563da), so the hook count changed when the first
+  // track loaded / a song was exited — React threw "Rendered more hooks
+  // than during the previous render" and the root boundary took the app
+  // down. MiniPlayer is mounted unconditionally in __root; a persisted
+  // track masked it for returning listeners.
+  const loadingTrackId = usePlayer((s) => s.loadingTrackId);
+
+  // The queue overlay must not outlive the track: exiting a song and
+  // starting another reopened the bar with the queue already expanded.
+  useEffect(() => {
+    if (!track) setShowQueue(false);
+  }, [track]);
 
   if (!track) return null;
 
   // A track is allowed to be paused while its URL is still resolving. The
   // player starts in `playing=true`, so loading must never lock the pause
   // control once playback has been requested.
-  const loadingTrackId = usePlayer((s) => s.loadingTrackId);
   const isLoading = playing && !error && (loadingTrackId === track.id || track.audioUrl === undefined);
   // Preview streams are capped at 15s; durations fill in from the engine
   // once media metadata loads (see setTrackDuration).

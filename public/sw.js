@@ -443,7 +443,16 @@ async function handleMediaRequest(event, request, reg) {
       // stream from the network; the miss path re-retains it.
       await cache.delete(mediaKeyUrl(key)).catch(() => {});
     } else {
-      const body = await hit.arrayBuffer();
+      let body;
+      try {
+        body = await hit.arrayBuffer();
+      } catch {
+        // Corrupt/truncated cache entry: rejecting respondWith would hand
+        // the audio element a network error for a song the network can
+        // still serve. Drop the entry and stream normally.
+        await cache.delete(mediaKeyUrl(key)).catch(() => {});
+        return fetch(request);
+      }
       const plan = planRangeServe(request.headers.get("range"), body.byteLength);
       if (plan.status === 416 && reg.kind === "preview") {
         // Seeking beyond the retained head: pass the original request
@@ -872,6 +881,9 @@ self.addEventListener("message", (event) => {
     if (!["preview", "full", "free"].includes(data.kind)) return;
     if (typeof data.trackId !== "string" || !data.trackId) return;
     if (data.kind === "full" && !data.userId) return;
+    // Refresh insertion order so eviction below drops the stalest, not a
+    // just re-registered URL that happened to be inserted first.
+    mediaRegistrations.delete(data.url);
     mediaRegistrations.set(data.url, {
       trackId: data.trackId,
       kind: data.kind,
@@ -881,10 +893,16 @@ self.addEventListener("message", (event) => {
         typeof data.entitlementCheckedAt === "number" ? data.entitlementCheckedAt : null,
     });
     // Bound the registry: registrations expire within the hour anyway.
+    // Stale-first, then oldest-first — the old purge-only bound let the
+    // map grow without limit inside a busy hour (every queue advance
+    // registers a fresh signed URL).
     if (mediaRegistrations.size > 200) {
       const now = Date.now();
       for (const [url, reg] of mediaRegistrations) {
         if (!registrationFresh(reg, now)) mediaRegistrations.delete(url);
+      }
+      while (mediaRegistrations.size > 200) {
+        mediaRegistrations.delete(mediaRegistrations.keys().next().value);
       }
     }
     return;

@@ -22,17 +22,25 @@ export function HeroSlider({ slides }: HeroSliderProps) {
   const togglePlay = usePlayer((s) => s.togglePlay);
   const playing = usePlayer((s) => s.playing);
   const currentTrackId = usePlayer((s) => s.track?.id);
+  // Above the empty-slides return below: the loading hook used to sit after
+  // it (6d563da), so slides arriving async changed the hook count and
+  // React threw, taking the home screen to its error boundary.
+  const loadingTrackId = usePlayer((s) => s.loadingTrackId);
+  const playerError = usePlayer((s) => s.error);
 
   const nextSlide = () => {
+    if (!slides.length) return;
     setCurrentIndex((prev) => (prev + 1) % slides.length);
   };
 
   const prevSlide = () => {
+    if (!slides.length) return;
     setCurrentIndex((prev) => (prev - 1 + slides.length) % slides.length);
   };
 
   // Auto‑advance timer (5 seconds)
   useEffect(() => {
+    if (!slides.length) return;
     const timer = setInterval(() => {
       nextSlide();
     }, 5000);
@@ -63,16 +71,19 @@ export function HeroSlider({ slides }: HeroSliderProps) {
 
   if (slides.length === 0) return null;
 
-  const currentSlide = slides[currentIndex];
+  // Slides can shrink under a stale index (catalogue refresh): clamp
+  // before reading, or slides[currentIndex] is undefined and .id throws.
+  const safeIndex = ((currentIndex % slides.length) + slides.length) % slides.length;
+  const currentSlide = slides[safeIndex];
   const isCurrentTrack = currentTrackId === currentSlide.id;
   const isPlayingThisTrack = playing && isCurrentTrack;
-  const isLoadingThisTrack = usePlayer((s) => s.loadingTrackId === currentSlide.id && s.playing && !s.error);
+  const isLoadingThisTrack = loadingTrackId === currentSlide.id && playing && !playerError;
 
   return (
     <div className="relative w-full aspect-[16/10] sm:aspect-[16/9] md:aspect-[16/9] lg:aspect-[2.39/1] overflow-hidden rounded-2xl mb-8">
       {/* Slide */}
       <div
-        key={currentIndex}
+        key={safeIndex}
         className="absolute inset-0 transition-all duration-700 ease-in-out"
         style={{
           backgroundImage: `linear-gradient(to right, ${currentSlide.gradient}, transparent), url(${currentSlide.imageUrl})`,
@@ -133,7 +144,7 @@ export function HeroSlider({ slides }: HeroSliderProps) {
             key={index}
             onClick={() => setCurrentIndex(index)}
             className={`w-2 h-2 rounded-full transition-all duration-300 ${
-              index === currentIndex ? "bg-white w-6" : "bg-white/40 hover:bg-white/60"
+              index === safeIndex ? "bg-white w-6" : "bg-white/40 hover:bg-white/60"
             }`}
             aria-label={`Go to slide ${index + 1}`}
           />

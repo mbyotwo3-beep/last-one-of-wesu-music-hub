@@ -80,7 +80,7 @@ export function AlbumCard({
           onClick={handlePlay}
           aria-label={isLoadingThisTrack ? `Loading ${title} — tap to pause` : isPlayingThisTrack ? `Pause ${title}` : `Play ${title}`}
           aria-busy={isLoadingThisTrack || undefined}
-          className="absolute bottom-2 right-2 grid size-11 place-items-center rounded-full bg-black/55 text-white shadow-lg backdrop-blur-md transition hover:bg-black/75 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary opacity-100 md:opacity-0 md:group-hover:opacity-100 ${isLoadingThisTrack ? "md:opacity-100" : ""}"
+          className={`absolute bottom-2 right-2 grid size-11 place-items-center rounded-full bg-black/55 text-white shadow-lg backdrop-blur-md transition hover:bg-black/75 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary opacity-100 md:opacity-0 md:group-hover:opacity-100 ${isLoadingThisTrack ? "md:opacity-100" : ""}`}
         >
           {isLoadingThisTrack ? (
             <TrackLoading className="size-5" />

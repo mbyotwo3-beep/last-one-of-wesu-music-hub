@@ -11,6 +11,7 @@ import { useSavedTrack } from "@/hooks/use-saved-track";
 import { StorageImage } from "@/components/StorageImage";
 
 function formatTime(s: number): string {
+  if (!Number.isFinite(s) || s < 0) return "0:00";
   const m = Math.floor(s / 60);
   const r = Math.floor(s % 60);
   return `${m}:${r.toString().padStart(2, "0")}`;
@@ -37,6 +38,10 @@ export function NowPlayingScreen() {
   const isPreview = usePlayer((s) => s.isPreview);
   const { isSaved, toggle: toggleSaved } = useSavedTrack(track?.id);
   const closeNowPlaying = usePlayer((s) => s.closeNowPlaying);
+  // Above the `if (!track)` return below, like touchStartY: declared after
+  // it (6d563da), the hook count changed when a track loaded/exited and
+  // React threw, taking the route to its error boundary.
+  const loadingTrackId = usePlayer((s) => s.loadingTrackId);
 
   // Real swipe-down detection: track the touch start in the same coordinate
   // space (clientY). The old code mixed clientY with screenY, which can never
@@ -76,7 +81,6 @@ export function NowPlayingScreen() {
   // Spinner only while playback was requested but the source isn't ready.
   // The button stays enabled: tapping it starts/retries instead of idling
   // on a dead spinner when paused-unresolved.
-  const loadingTrackId = usePlayer((s) => s.loadingTrackId);
   const isLoading = playing && (loadingTrackId != null || audioUrl === undefined);
 
   function dismiss() {

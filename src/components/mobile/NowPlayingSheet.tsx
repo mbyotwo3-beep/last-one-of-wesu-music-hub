@@ -14,7 +14,7 @@ import {
   Radio,
 } from "lucide-react";
 import { useRef, useState, useEffect } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { usePlayer } from "@/stores/player";
 import { StorageImage } from "@/components/StorageImage";
 import { CoverArt } from "@/components/CoverArt";
@@ -28,6 +28,7 @@ import { getAudio } from "@/lib/audio";
 import { QueueIcon } from "@/components/QueueIcon";
 
 function formatTime(s: number): string {
+  if (!Number.isFinite(s) || s < 0) return "0:00";
   const m = Math.floor(s / 60);
   const r = Math.floor(s % 60);
   return `${m}:${r.toString().padStart(2, "0")}`;
@@ -96,6 +97,80 @@ export function NowPlayingSheet() {
     const audio = getAudio();
     if (audio) audio.volume = muted ? 0 : volume;
   }, [volume, muted]);
+
+  // --- Android back closes the sheet, not the route underneath -----------
+  // The native shell's back handler is WebView goBack-or-background
+  // (MainActivity.handleBack) and there is no JS backButton listener it
+  // would ever reach. The sheet was pure store state with no history
+  // entry, so back navigated the page under the open sheet — or
+  // backgrounded the app at the root — instead of closing the player,
+  // the one thing every music app's back does here. Opening now pushes a
+  // same-URL history entry (router state spread through, so TanStack's
+  // index/key survive and the pop reads as delta 0); native goBack pops
+  // it and popstate closes the sheet. Closing from the UI pops the entry
+  // again so it never becomes a dead back press. Link closes suppress
+  // that pop: the router is already pushing the destination.
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const pushedEntryRef = useRef(false);
+  const suppressPopRef = useRef(false);
+  const openedPathRef = useRef<string | null>(null);
+  const closeForNavigation = () => {
+    suppressPopRef.current = true;
+    closeNowPlaying();
+  };
+
+  // Queue view is a mode of the open sheet, not a place: reopening the
+  // player used to land back on the queue list.
+  useEffect(() => {
+    if (!open) setShowQueue(false);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    openedPathRef.current = window.location.pathname;
+    try {
+      window.history.pushState(
+        { ...window.history.state, wesuNowPlaying: true },
+        "",
+        window.location.href,
+      );
+      pushedEntryRef.current = true;
+    } catch {
+      /* history unavailable: back keeps its old route behaviour */
+    }
+    const onPop = () => {
+      pushedEntryRef.current = false;
+      closeNowPlaying();
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [open, closeNowPlaying]);
+
+  useEffect(() => {
+    if (open || !pushedEntryRef.current) return;
+    pushedEntryRef.current = false;
+    if (suppressPopRef.current) {
+      suppressPopRef.current = false;
+      return;
+    }
+    try {
+      if (window.history.state?.wesuNowPlaying) window.history.back();
+    } catch {
+      /* a stranded same-URL entry is one harmless extra back press */
+    }
+  }, [open]);
+
+  // Navigating from inside the sheet without a Link onClick we own
+  // (DownloadButton -> checkout/auth, like -> sign-in) left the sheet
+  // covering the destination route. Any route change closes it; the
+  // marker entry stays under the destination (one extra back press
+  // later) rather than stealing the navigation with a history.back().
+  useEffect(() => {
+    if (open && openedPathRef.current && pathname !== openedPathRef.current) {
+      suppressPopRef.current = true;
+      closeNowPlaying();
+    }
+  }, [pathname, open, closeNowPlaying]);
 
   function handleSeekClick(e: React.MouseEvent<HTMLDivElement>) {
     if (!dur) return;
@@ -273,7 +348,7 @@ export function NowPlayingSheet() {
               <Link
                 to="/checkout"
                 search={{ item: "song", id: track.id }}
-                onClick={closeNowPlaying}
+                onClick={closeForNavigation}
                 className="font-semibold text-amber-200 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Buy K{price.toFixed(0)}
@@ -317,7 +392,7 @@ export function NowPlayingSheet() {
               <Link
                 to="/albums/$id"
                 params={{ id: albumId }}
-                onClick={closeNowPlaying}
+                onClick={closeForNavigation}
                 className="text-xl font-bold text-white truncate block hover:underline cursor-pointer"
               >
                 {track.title}
@@ -326,7 +401,7 @@ export function NowPlayingSheet() {
               <Link
                 to="/artists/$id"
                 params={{ id: artistId }}
-                onClick={closeNowPlaying}
+                onClick={closeForNavigation}
                 className="text-xl font-bold text-white truncate block hover:underline cursor-pointer"
               >
                 {track.title}
@@ -339,7 +414,7 @@ export function NowPlayingSheet() {
               <Link
                 to="/artists/$id"
                 params={{ id: artistId }}
-                onClick={closeNowPlaying}
+                onClick={closeForNavigation}
                 className="text-sm text-white/60 truncate mt-0.5 block hover:text-white hover:underline cursor-pointer"
               >
                 {track.artistName}
