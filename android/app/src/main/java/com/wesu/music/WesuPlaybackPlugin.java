@@ -121,48 +121,4 @@ public class WesuPlaybackPlugin extends Plugin {
         }
     }
 
-    /**
-     * Battery-exemption state for background survival. Xiaomi / Oppo /
-     * Transsion (Tecno, Infinix, Itel) / Samsung kill background audio
-     * without it — foreground service or not. Returns the device brand too
-     * so the app can show the right extra steps (Autostart, App Freeze…).
-     */
-    @PluginMethod
-    public void batteryExempt(PluginCall call) {
-        try {
-            boolean exempt = true;
-            if (Build.VERSION.SDK_INT >= 23) {
-                android.os.PowerManager pm =
-                    (android.os.PowerManager)
-                        getContext().getSystemService(android.content.Context.POWER_SERVICE);
-                exempt = pm == null || pm.isIgnoringBatteryOptimizations(getContext().getPackageName());
-            }
-            JSObject ret = new JSObject();
-            ret.put("exempt", exempt);
-            ret.put("brand", Build.MANUFACTURER != null ? Build.MANUFACTURER : "");
-            call.resolve(ret);
-        } catch (Exception e) {
-            call.reject(e.getMessage() != null ? e.getMessage() : "query failed");
-        }
-    }
-
-    /** Opens the system "ignore battery optimizations" prompt for this app. */
-    @PluginMethod
-    public void requestBatteryExemption(PluginCall call) {
-        try {
-            Intent intent = new Intent();
-            if (Build.VERSION.SDK_INT >= 23) {
-                intent.setAction(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
-                            } else {
-                intent.setAction(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
-                intent.setData(
-                    android.net.Uri.fromParts("package", getContext().getPackageName(), null));
-            }
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            getContext().startActivity(intent);
-            call.resolve();
-        } catch (Exception e) {
-            call.reject(e.getMessage() != null ? e.getMessage() : "open failed");
-        }
-    }
 }

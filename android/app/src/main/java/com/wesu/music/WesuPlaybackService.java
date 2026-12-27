@@ -94,6 +94,19 @@ public class WesuPlaybackService extends Service {
         return START_STICKY;
     }
 
+    /**
+     * Swipe-away from Recents (Spotify behaviour): keep playing while music
+     * is active; stop cleanly when paused/stopped so no stale notification
+     * or held process remains.
+     */
+    @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        if (!isMusicActive()) {
+            stopSelf();
+        }
+        super.onTaskRemoved(rootIntent);
+    }
+
     @Override
     public void onDestroy() {
         try {

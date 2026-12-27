@@ -280,18 +280,20 @@ function playbackPlugin(): any | null {
 }
 
 /**
- * Pure: should the background-playback service be held? Active only while a
- * track is loaded AND playing AND the app isn't in the foreground (up front
- * the player notification suffices — no duplicate). Unknown app state
- * (null) holds: err toward survival, the watchdog bounds mistakes.
- * (unit-tested)
+ * Pure: should the background-playback service be held? Spotify pattern:
+ * promote the mediaPlayback foreground service immediately on Play, while
+ * the app is still visible — Android 12+ can reject a foreground-service
+ * start attempted only after backgrounding. Held for the whole playback
+ * (foreground, other apps, screen off); released on pause/exit. No
+ * battery-optimisation exemption is requested. (unit-tested)
  */
 export function shouldRunPlaybackService(
   playing: boolean,
   hasTrack: boolean,
-  appActive: boolean | null,
+  // Kept for call-site compatibility; app visibility no longer gates the hold.
+  _appActive?: boolean | null,
 ): boolean {
-  return hasTrack && playing && appActive !== true;
+  return hasTrack && playing;
 }
 
 /**
@@ -362,31 +364,6 @@ export async function ensurePlaybackNotificationPermission(): Promise<boolean> {
     return true;
   } catch {
     return true;
-  }
-}
-
-/** Battery-exemption state: null when unknowable (web / old APK). */
-export async function batteryExemptState(): Promise<{
-  exempt: boolean;
-  brand: string;
-} | null> {
-  try {
-    const plugin = playbackPlugin();
-    if (!plugin?.batteryExempt) return null;
-    const res = await plugin.batteryExempt();
-    if (!res || typeof res.exempt !== "boolean") return null;
-    return { exempt: res.exempt === true, brand: String(res.brand ?? "") };
-  } catch {
-    return null;
-  }
-}
-
-/** Opens the system "ignore battery optimisation" prompt (best-effort). */
-export async function requestBatteryExemption(): Promise<void> {
-  try {
-    await playbackPlugin()?.requestBatteryExemption?.();
-  } catch {
-    /* ignore */
   }
 }
 

@@ -59,8 +59,8 @@ android {
         //     NOT signed/submitted from the audit machine (no keystore) —
         //     build + sign where the keystore lives, then copy the fresh
         //     APK over public/wesuplus.apk (still v44 until then).
-        versionCode 48
-        versionName "1.0.3"
+        versionCode 49
+        versionName "1.0.4"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

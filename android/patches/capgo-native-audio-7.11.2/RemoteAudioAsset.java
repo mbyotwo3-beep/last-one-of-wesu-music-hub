@@ -70,7 +70,7 @@ public class RemoteAudioAsset extends AudioAsset {
                                 // gaps on cheap/low-RAM phones (Infinix, Itel, Tecno,
                                 // older Samsung) with the screen off. ExoPlayer acquires
                                 // and releases it around playback states itself.
-                                player.setWakeMode(C.WAKE_MODE_LOCAL);
+                                player.setWakeMode(C.WAKE_MODE_NETWORK);
                                 player.setPlaybackSpeed(1.0f);
                                 players.add(player);
                                 initializePlayer(player);

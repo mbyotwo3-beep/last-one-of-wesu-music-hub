@@ -1599,11 +1599,10 @@ export function PlayerBar({ audioOnly = false }: { audioOnly?: boolean } = {}) {
     return () => setNativeSeekHook(null);
   }, [isNative]);
 
-  // Background-playback survival (Spotify-style): while a track plays and
-  // the app is backgrounded, hold the foreground service so swiping away
-  // doesn't kill music on strict phones. Up front the player notification
-  // suffices (no duplicate); on pause/exit the service is released, and a
-  // native watchdog self-stops it if the WebView dies mid-session.
+  // Background-playback survival (Spotify-style): promote the mediaPlayback
+  // foreground service immediately on Play while the app is visible
+  // (Android 12+ can reject background starts), hold it through other apps
+  // / screen off / swipe-away, release on pause/exit. No battery prompt.
   useEffect(() => {
     if (!isNative) return;
     let cancelled = false;

@@ -13,8 +13,6 @@ import {
   shouldAdoptNullAsPaused,
   setPlaybackServiceActive,
   arePlaybackNotificationsEnabled,
-  batteryExemptState,
-  requestBatteryExemption,
   openPlaybackNotificationSettings,
   ensurePlaybackNotificationPermission,
   __resetNativeAudioConfig,
@@ -146,13 +144,12 @@ describe("native play retry across async ExoPlayer construction", () => {
 });
 
 describe("background-playback service hold decision", () => {
-  // Held only while a track plays off-foreground: up front the player
-  // notification suffices, on pause/exit it releases, null app state holds
-  // (err toward survival — the native watchdog bounds mistakes).
-  it("holds exactly while playing off-foreground", () => {
+  // Spotify pattern: promoted immediately on Play while visible, held
+  // regardless of app visibility, released on pause/exit.
+  it("holds from Play regardless of app visibility", () => {
     expect(shouldRunPlaybackService(true, true, false)).toBe(true);
     expect(shouldRunPlaybackService(true, true, null)).toBe(true);
-    expect(shouldRunPlaybackService(true, true, true)).toBe(false);
+    expect(shouldRunPlaybackService(true, true, true)).toBe(true);
     expect(shouldRunPlaybackService(false, true, false)).toBe(false);
     expect(shouldRunPlaybackService(true, false, false)).toBe(false);
     expect(shouldRunPlaybackService(false, false, true)).toBe(false);
@@ -168,8 +165,6 @@ describe("background-playback service hold decision", () => {
     // No window.Capacitor here: everything must resolve without throwing, so
     // the first-play hook can never break playback on a browser.
     await expect(arePlaybackNotificationsEnabled()).resolves.toBeNull();
-    await expect(batteryExemptState()).resolves.toBeNull();
-    await expect(requestBatteryExemption()).resolves.toBeUndefined();
     await expect(openPlaybackNotificationSettings()).resolves.toBeUndefined();
     // No bridge → unknowable → treated as "fine", no prompt attempted.
     await expect(ensurePlaybackNotificationPermission()).resolves.toBe(true);

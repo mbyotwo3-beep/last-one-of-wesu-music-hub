@@ -89,9 +89,8 @@
          no runtime grant needed). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
-    <!-- Battery exemption request: Xiaomi/Oppo/Transsion/Samsung kill
-         background audio without it, service or not. System dialog, the
-         user decides. (Play Console: declared as media-playback need.) -->
+    <!-- No battery-optimisation exemption requested (Spotify pattern:
+         mediaPlayback foreground service promoted on Play). -->
     <!-- Partial wake lock while streaming (normal permission): the CPU may
          otherwise sleep between buffered chunks and playback gaps with the
          screen off, worst on 2-3GB phones (Infinix, Itel, Tecno). -->
