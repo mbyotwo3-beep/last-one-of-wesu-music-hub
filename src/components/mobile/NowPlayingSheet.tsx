@@ -10,6 +10,7 @@ import {
   SkipForward,
   Volume2,
   Loader2,
+  ListMusic,
   X,
   Radio,
 } from "lucide-react";
@@ -251,11 +252,27 @@ export function NowPlayingSheet() {
             <ChevronDown className="size-6" />
           </button>
           <div className="text-center">
+            {/* Queue toggle: icon-only (CEO 27 Dec), but unmistakably a
+                button — raised pill, border, shadow, 44px touch target,
+                press scale, queue-count badge, filled active state. */}
             <button
+              type="button"
               onClick={() => setShowQueue(!showQueue)}
-              className="text-xs font-semibold text-white/50 uppercase tracking-widest hover:text-white transition-colors cursor-pointer"
+              aria-label={showQueue ? "Now Playing" : "Queue"}
+              aria-pressed={showQueue}
+              title={showQueue ? "Now Playing" : "Queue"}
+              className={`relative flex h-11 min-w-14 items-center justify-center rounded-full border px-4 shadow-lg shadow-black/40 backdrop-blur transition-all cursor-pointer active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${
+                showQueue
+                  ? "border-primary/60 bg-primary text-white hover:bg-primary/90"
+                  : "border-white/20 bg-white/10 text-white hover:bg-white/20"
+              }`}
             >
-              {showQueue ? "Now Playing" : "Queue"}
+              {showQueue ? <Music2 className="size-5" /> : <ListMusic className="size-5" />}
+              {!showQueue && queue.length > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold leading-none text-white ring-2 ring-black/60">
+                  {queue.length > 99 ? "99+" : queue.length}
+                </span>
+              )}
             </button>
           </div>
           <button
