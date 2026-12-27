@@ -1,0 +1,31 @@
+import { describe, expect, it } from "vitest";
+import { friendlyGoogleError, googleRedirectTo, NATIVE_AUTH_CALLBACK } from "../google-auth";
+
+describe("googleRedirectTo", () => {
+  it("native returns via the app deep link", () => {
+    expect(googleRedirectTo(true, "https://www.wesuplus.com", {})).toBe(NATIVE_AUTH_CALLBACK);
+  });
+  it("web returns to /auth carrying the pending intent", () => {
+    const url = new URL(
+      googleRedirectTo(false, "https://www.wesuplus.com", {
+        redirect: "/dashboard",
+        action: "save",
+        itemId: "abc",
+        itemType: "song",
+      }),
+    );
+    expect(url.origin + url.pathname).toBe("https://www.wesuplus.com/auth");
+    expect(url.searchParams.get("redirect")).toBe("/dashboard");
+    expect(url.searchParams.get("action")).toBe("save");
+    expect(url.searchParams.get("itemId")).toBe("abc");
+  });
+  it("never points at the Lovable broker path", () => {
+    expect(googleRedirectTo(false, "https://www.wesuplus.com", {})).not.toContain("~oauth");
+  });
+});
+
+describe("friendlyGoogleError", () => {
+  it("maps a disabled provider to a plain message", () => {
+    expect(friendlyGoogleError("Unsupported provider: provider is not enabled")).toContain("email");
+  });
+});

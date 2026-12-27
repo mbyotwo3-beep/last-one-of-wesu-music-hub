@@ -1,0 +1,44 @@
+/**
+ * Google sign-in goes through Supabase Auth directly.
+ *
+ * The old flow used Lovable's cloud-auth broker (`/~oauth/initiate`),
+ * which only exists on Lovable hosting — on wesuplus.com (Vercel) that
+ * path 404s, so the Google button could never work in production.
+ * Supabase needs the Google provider enabled (Google Cloud OAuth client
+ * with redirect URI https://<project>.supabase.co/auth/v1/callback).
+ *
+ * Web: full-page redirect back to /auth with the pending intent.
+ * Native: Google blocks OAuth in embedded WebViews, so the authorize
+ * URL opens in the system browser (Capacitor Browser) and returns via
+ * the com.wesu.music://login-callback deep link, which the existing
+ * auth-deep-link handler exchanges for a session.
+ */
+export const NATIVE_AUTH_CALLBACK = "com.wesu.music://login-callback";
+
+export interface GoogleIntent {
+  redirect?: string;
+  action?: string;
+  artistId?: string;
+  itemId?: string;
+  itemType?: string;
+  invite?: string;
+}
+
+export function googleRedirectTo(isNative: boolean, origin: string, intent: GoogleIntent): string {
+  if (isNative) return NATIVE_AUTH_CALLBACK;
+  const returnTo = new URL("/auth", origin);
+  if (intent.redirect) returnTo.searchParams.set("redirect", intent.redirect);
+  if (intent.action) returnTo.searchParams.set("action", intent.action);
+  if (intent.artistId) returnTo.searchParams.set("artistId", intent.artistId);
+  if (intent.itemId) returnTo.searchParams.set("itemId", intent.itemId);
+  if (intent.itemType) returnTo.searchParams.set("itemType", intent.itemType);
+  if (intent.invite) returnTo.searchParams.set("invite", intent.invite);
+  return returnTo.toString();
+}
+
+export function friendlyGoogleError(message: string): string {
+  if (/unsupported provider|provider is not enabled/i.test(message)) {
+    return "Google sign-in is being switched on — please sign in with email for now.";
+  }
+  return message || "Google sign-in failed";
+}
