@@ -32,8 +32,8 @@ import { BottomTabBar } from "../components/mobile/BottomTabBar";
 import { OfflineLifecycle } from "../components/OfflineLifecycle";
 import { OfflineChip } from "../components/OfflineChip";
 import { PullToRefresh } from "../components/PullToRefresh";
-import { ensureShellCache, shellCacheSupported } from "../lib/offline-shell";
-import { resumeRefreshDecision } from "../lib/resume-recovery";
+import { ensureShellCache, reloadFresh, shellCacheSupported } from "../lib/offline-shell";
+import { errorClass, resumeRefreshDecision } from "../lib/resume-recovery";
 import { LAST_ROUTE_KEY, routeRestoreDecision } from "../lib/route-restore";
 import {
   indexAssetFromHtml,
@@ -273,6 +273,13 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
             onClick={() => {
+              // A dead chunk reference cannot heal in place (React.lazy
+              // caches the rejection) and plain reload re-races the stale
+              // shell — go fresh. Other faults retry in place.
+              if (errorClass(error) === "stale-chunk") {
+                reloadFresh();
+                return;
+              }
               router.invalidate();
               reset();
             }}
@@ -541,7 +548,7 @@ function RootComponent() {
           } catch {
             /* private mode: still reload, cooldown is best-effort */
           }
-          window.location.reload();
+          reloadFresh();
         }
       } catch {
         /* offline or a failed fetch: keep running the current bundle */

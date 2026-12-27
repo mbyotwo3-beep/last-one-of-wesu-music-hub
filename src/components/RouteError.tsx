@@ -10,6 +10,7 @@ import {
   type RecoveryKind,
 } from "@/lib/resume-recovery";
 import { OfflineRouteNotice } from "@/components/OfflineRouteNotice";
+import { reloadFresh } from "@/lib/offline-shell";
 
 /**
  * A short, stable reference for one failure.
@@ -79,10 +80,10 @@ async function runRecovery(
   if (action === "reload") {
     if (!markRecoveryAttempt("reload", Date.now())) return;
     setHealing(true);
-    // A beat of the healing screen so the swap isn't a flash, then a full
-    // reload — the fresh document carries fresh hashes and the dead chunk
-    // reference is gone.
-    window.setTimeout(() => window.location.reload(), 600);
+    // A beat of the healing screen so the swap isn't a flash, then a FRESH
+    // navigation — plain reload() races the worker's cached shell and can
+    // re-serve the same stale build whose chunks just died.
+    window.setTimeout(() => reloadFresh(), 600);
     return;
   }
   if (action === "reauth") {

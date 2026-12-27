@@ -28,7 +28,7 @@ describe("instant shell race", () => {
   });
   it("background network still updates the shell after cache wins", () => {
     expect(sw).toContain("event.waitUntil(network.catch(() => {}))");
-    expect(sw).toContain("putShell(request, res.clone())");
+    expect(sw).toContain("putShell(shellRequest, res.clone())");
   });
 });
 

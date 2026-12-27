@@ -50,7 +50,7 @@
  * src/lib/media-cache-policy.ts (constants below must stay in sync).
  */
 
-const VERSION = "v9";
+const VERSION = "v10";
 const SHELL_CACHE = `wesu-shell-${VERSION}`;
 const ASSET_CACHE = `wesu-assets-${VERSION}`;
 const IMAGE_CACHE = "wesu-images-v1"; // decoupled: shell bumps must not wipe covers
@@ -121,9 +121,15 @@ async function trimImageCache(max) {
 async function putShell(request, response) {
   // Only a real 200 HTML response is a usable shell. Caching a redirect, an
   // error page or a 404 would make the offline fallback worse than nothing.
-  if (!response || response.status !== 200) return;
+  if (!response) return;
   const type = response.headers.get("content-type") || "";
-  if (!type.includes("text/html")) return;
+  if (response.status !== 200 || !type.includes("text/html")) {
+    // Consume/cancel the body: an unread response holds its connection, and
+    // install warms eight shell paths in parallel — a few 404s could stall
+    // the whole install (worker never activates, shell never controls).
+    try { await response.body?.cancel(); } catch { /* already closed */ }
+    return;
+  }
   try {
     const cache = await caches.open(SHELL_CACHE);
     const headers = new Headers(response.headers);
@@ -739,9 +745,17 @@ self.addEventListener("fetch", (event) => {
   if (request.mode === "navigate") {
     event.respondWith(
       (async () => {
+        // ?wesu-fresh=… is the stale-shell heal: the page proved its shell
+        // predates the live deploy, so this navigation must NOT race the
+        // cached copy — waiting for the network is the whole point. The
+        // fresh document is cached under the clean URL (marker stripped).
+        const fresh = url.searchParams.has("wesu-fresh");
+        const cleanUrl = new URL(url);
+        cleanUrl.searchParams.delete("wesu-fresh");
+        const shellRequest = fresh ? new Request(cleanUrl.toString()) : request;
         const network = fetch(request).then((res) => {
           try {
-            event.waitUntil(putShell(request, res.clone()));
+            event.waitUntil(putShell(shellRequest, res.clone()));
           } catch { /* shell cache is best-effort */ }
           event.waitUntil(deferredPrecache());
           return res;
@@ -758,7 +772,7 @@ self.addEventListener("fetch", (event) => {
         } catch (cacheErr) {
           console.warn("sw shell cache unavailable", cacheErr);
         }
-        if (cached && shellRaceEligible(url.pathname) && shellFreshEnough(cached)) {
+        if (!fresh && cached && shellRaceEligible(url.pathname) && shellFreshEnough(cached)) {
           const hints = connectionHints();
           const constrained =
             hints && (hints.saveData || hints.effectiveType === "slow-2g" || hints.effectiveType === "2g");
@@ -803,7 +817,29 @@ self.addEventListener("fetch", (event) => {
         if (hit) return hit;
         try {
           const res = await fetch(request);
-          if (res && res.status === 200) void cache.put(request, res.clone());
+          if (res && res.status === 200) {
+            void cache.put(request, res.clone());
+            return res;
+          }
+          // A hashed JS/CSS file that 404s (the live server answers dead
+          // hashes with 404 HTML) proves the running shell predates the
+          // deploy. Purge the shell so no later navigation races it again,
+          // tell the page to heal with a fresh navigation, and answer a
+          // clean failure instead of HTML-as-script.
+          if (/\.(js|css)$/i.test(url.pathname)) {
+            event.waitUntil(
+              (async () => {
+                try {
+                  await caches.delete(SHELL_CACHE);
+                  const clients = await self.clients.matchAll({ type: "window" });
+                  for (const client of clients) {
+                    client.postMessage({ type: "wesu:stale-shell" });
+                  }
+                } catch { /* page-side recovery still heals */ }
+              })(),
+            );
+            return new Response("", { status: 504, statusText: "Stale shell" });
+          }
           return res;
         } catch (err) {
           // The shell may reference an asset that was never cached, because it
