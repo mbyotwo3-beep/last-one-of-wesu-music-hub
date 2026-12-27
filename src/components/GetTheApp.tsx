@@ -50,6 +50,15 @@ export function GetTheApp() {
   const isNative = useIsNative();
   const isMobile = useIsMobile();
 
+  // Render nothing until mounted. Everything deciding this panel —
+  // useIsMobile (viewport/UA), currentDownloadPlatform (UA), isStandalone
+  // (matchMedia) — reads browser-only state synchronously, so the server
+  // rendered null while a phone's first client render painted the panel:
+  // hydration mismatch (#418) and a full tree regeneration on /get-app.
+  // One tick later is invisible; a regenerated page is not.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
   const [dismissed, setDismissed] = useState(false);
   const [platform] = useState(currentDownloadPlatform);
   const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null);
@@ -78,7 +87,7 @@ export function GetTheApp() {
     };
   }, []);
 
-  if (installed || dismissed || !relevant) return null;
+  if (!mounted || installed || dismissed || !relevant) return null;
 
   const showIos = platform === "ios";
   const canPrompt = !showIos && platform !== "android" && installEvent !== null;

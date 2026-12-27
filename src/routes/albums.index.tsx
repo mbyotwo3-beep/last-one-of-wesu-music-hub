@@ -50,6 +50,14 @@ function AlbumsPage() {
   // Loading, failure and genuinely-empty catalogue are three different
   // states; they used to collapse into one "No albums yet." — see the
   // artists page for the same fix with its reasoning.
+  // Seed from the loader's serialized result: the server rendered the grid
+  // from it, so a client first render without it painted "Loading albums…"
+  // over server content and React regenerated the page with a hydration
+  // mismatch (#418 on every fresh visit, seen in the route sweep). Empty
+  // loader data is NOT seeded: [] is also loaderGraceful's failure fallback,
+  // and seeding it would mark the query fresh and block the offline
+  // snapshot path for the staleTime window.
+  const bootAlbums = Route.useLoaderData();
   const {
     data: albums = [],
     isLoading,
@@ -60,6 +68,7 @@ function AlbumsPage() {
     queryKey: ["albums"],
     queryFn: () => listAlbums(),
     staleTime: 5 * 60 * 1000,
+    initialData: bootAlbums?.length ? bootAlbums : undefined,
   });
   const formatPrice = useCurrency((s) => s.formatPrice);
   return (

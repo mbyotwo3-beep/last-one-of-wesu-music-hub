@@ -85,6 +85,20 @@ const idOf = (re) => [...home.text.matchAll(re)].map((m) => m[1]);
 ids.albums = [...new Set(idOf(/\/albums\/([0-9a-f-]{8,36})/g))].slice(0, 2);
 ids.songs = [...new Set(idOf(/\/songs\/([0-9a-f-]{8,36})/g))].slice(0, 2);
 ids.artists = [...new Set(idOf(/\/artists\/([0-9a-f-]{8,36})/g))].slice(0, 2);
+// Playlists were never extracted, so /playlists/$id reported a permanent
+// "no public data" coverage gap even with a public editorial playlist
+// linked from the homepage — a gap in this script, misreported as a gap
+// in the catalogue.
+ids.playlists = [...new Set(idOf(/\/playlists\/([0-9a-f-]{8,36})/g))].slice(0, 2);
+// Labels are reached by slug, not uuid, and are not linked from the
+// homepage; read them off the labels index. Zero rows there is a real
+// coverage gap and still reports as one below.
+const labelsPage = await tryFetch(BASE + "/labels");
+ids.labels = [
+  ...new Set(
+    [...labelsPage.text.matchAll(/\/labels\/([a-z0-9][a-z0-9-]{1,80})/g)].map((m) => m[1]),
+  ),
+].slice(0, 2);
 
 const problems = [];
 const notes = [];

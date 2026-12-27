@@ -314,13 +314,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       // theme-color follows the actual surfaces (white / #0a0a0a), not the
       // old cream that matched neither theme nor the manifest.
       {
-        tagName: "meta",
         name: "theme-color",
         media: "(prefers-color-scheme: light)",
         content: "#ffffff",
       },
       {
-        tagName: "meta",
         name: "theme-color",
         media: "(prefers-color-scheme: dark)",
         content: "#0a0a0a",

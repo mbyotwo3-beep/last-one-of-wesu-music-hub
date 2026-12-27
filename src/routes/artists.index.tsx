@@ -40,10 +40,17 @@ function ArtistsPage() {
   // network failure rendered "No artists yet." — a catalogue claim, not a
   // status report. The three states are separate now; the loader seeds SSR
   // data so the common case does not even enter the loading/branch state.
+  // Seed from the loader's serialized result (see /albums): without it the
+  // client first render painted "Loading artists…" over the server grid and
+  // React regenerated the page with a hydration mismatch (#418) on every
+  // fresh visit. Empty loader data is not seeded — [] is loaderGraceful's
+  // failure fallback and seeding it would block the offline snapshot path.
+  const bootArtists = Route.useLoaderData();
   const { data: artists = [], isLoading, isError, error, refetch } = useOfflineList("lists:artists", {
     queryKey: ["artists"],
     queryFn: () => listArtists(),
     staleTime: 5 * 60 * 1000,
+    initialData: bootArtists?.length ? bootArtists : undefined,
   });
 
   return (
