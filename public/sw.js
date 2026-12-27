@@ -915,3 +915,109 @@ self.addEventListener("message", (event) => {
     event.waitUntil(purgeMediaTrack(data.trackId, data.userId ?? null));
   }
 });
+
+/**
+ * Push notifications (Web Push / VAPID — see PUSH_NOTIFICATIONS.md).
+ *
+ * Payloads are JSON { title, body, url, tag } produced by the staff
+ * broadcast in src/lib/push.functions.ts. Everything here is defensive:
+ * a malformed or empty payload still shows a generic Wesu+ notification
+ * (userVisibleOnly subscriptions must show one, or the browser may
+ * revoke the subscription), and the click target is restricted to
+ * same-origin paths so a payload can never open an external site.
+ */
+function pushTargetPath(raw) {
+  if (typeof raw !== "string") return "/";
+  const url = raw.trim();
+  if (!url.startsWith("/") || url.startsWith("//") || url.startsWith("/\\")) return "/";
+  if (/[\s\\\u0000-\u001f\u007f]/.test(url)) return "/";
+  return url.slice(0, 300);
+}
+
+self.addEventListener("push", (event) => {
+  let payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch {
+    try {
+      payload = { body: event.data ? event.data.text() : "" };
+    } catch {
+      payload = {};
+    }
+  }
+  const title =
+    typeof payload.title === "string" && payload.title.trim()
+      ? payload.title.trim().slice(0, 80)
+      : "Wesu+";
+  const body =
+    typeof payload.body === "string" && payload.body.trim()
+      ? payload.body.trim().slice(0, 240)
+      : "New music is waiting for you on Wesu+.";
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      icon: "/favicon.png",
+      badge: "/favicon.png",
+      tag: typeof payload.tag === "string" && payload.tag ? payload.tag : "wesu-push",
+      data: { url: pushTargetPath(payload.url) },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = pushTargetPath(event.notification.data && event.notification.data.url);
+  event.waitUntil(
+    (async () => {
+      const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      for (const client of clients) {
+        try {
+          if (new URL(client.url).origin !== self.location.origin) continue;
+        } catch {
+          continue;
+        }
+        await client.focus();
+        if ("navigate" in client) {
+          try {
+            await client.navigate(target);
+          } catch {
+            /* focus alone still lands the listener in the app */
+          }
+        }
+        return;
+      }
+      await self.clients.openWindow(target);
+    })(),
+  );
+});
+
+/**
+ * The push service rotated this device's subscription. Re-subscribe with
+ * the same applicationServerKey and tell open pages to re-save it against
+ * the signed-in listener (the worker has no session of its own). If no
+ * page is open, the profile page re-syncs on next visit
+ * (syncWebPushSubscription in src/lib/push-client.ts).
+ */
+self.addEventListener("pushsubscriptionchange", (event) => {
+  const key =
+    event.oldSubscription && event.oldSubscription.options
+      ? event.oldSubscription.options.applicationServerKey
+      : null;
+  if (!key) return;
+  event.waitUntil(
+    (async () => {
+      try {
+        await self.registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: key,
+        });
+        const clients = await self.clients.matchAll({ type: "window" });
+        for (const client of clients) {
+          client.postMessage({ type: "wesu:push-resubscribed" });
+        }
+      } catch {
+        /* next profile visit re-syncs or re-prompts */
+      }
+    })(),
+  );
+});

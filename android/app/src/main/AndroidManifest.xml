@@ -61,6 +61,19 @@
              music on strict phones. The audio + transport buttons stay owned
              by the native-audio plugin; this service only guards the process
              and self-stops ~15s after playback goes quiet. -->
+        <!-- FCM defaults (push notifications): icon/colour used when a
+             message arrives while the app is backgrounded. The plugin's
+             own manifest declares the FirebaseMessagingService; delivery
+             additionally needs android/app/google-services.json from the
+             Firebase project (see PUSH_NOTIFICATIONS.md) — without it the
+             app builds and runs, registration just fails honestly. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@mipmap/ic_launcher" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/ic_launcher_background" />
+
         <service
             android:name=".WesuPlaybackService"
             android:exported="false"

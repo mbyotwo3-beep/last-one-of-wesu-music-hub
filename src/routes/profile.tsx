@@ -26,6 +26,7 @@ import { StorageImage } from "@/components/StorageImage";
 import { signOutEverywhere } from "@/lib/sign-out";
 import { useMyBlocks } from "@/components/ReportBlock";
 import { toggleBlock } from "@/lib/moderation.functions";
+import { PushNotificationsCard } from "@/components/PushNotificationsCard";
 
 export const Route = createFileRoute("/profile")({
   head: () => ({ meta: [NOINDEX_META, { title: "Profile — Wesu+" }] }),
@@ -223,6 +224,8 @@ function Page() {
               </div>
             </div>
           </div>
+
+          <PushNotificationsCard />
 
           {/* Action Links */}
           <div className="flex flex-col sm:flex-row gap-3">

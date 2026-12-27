@@ -42,6 +42,14 @@ const config: CapacitorConfig = {
     // storyboard — and hides on first frame. If the plugin is ever
     // installed, re-add its config then; do not carry dead config that
     // looks like it controls the splash when it does not.
+    // Push: show banner + badge + sound for foreground notifications.
+    // Registration itself is user-initiated from the profile page
+    // (src/lib/push-client.ts via the runtime bridge) — never at launch.
+    // Android delivery needs google-services.json (Firebase); iOS needs
+    // the APNs capability + key. See PUSH_NOTIFICATIONS.md.
+    PushNotifications: {
+      presentationOptions: ["badge", "sound", "alert"],
+    },
     StatusBar: {
       backgroundColor: "#fbf7ee",
       style: "LIGHT",

@@ -34,6 +34,7 @@ import {
 import { moderateLabel } from "@/lib/labels.functions";
 import { initializePlatformSettings } from "@/lib/pricing.functions";
 import { getPlatformStats } from "@/lib/admin.functions";
+import { PushBroadcastCard } from "@/components/PushBroadcastCard";
 import { getPlatformAnalytics } from "@/lib/analytics.functions";
 import { AnalyticsSection } from "@/components/AnalyticsSection";
 import {
@@ -468,6 +469,8 @@ function OverviewTab() {
       </div>
 
       <AnalyticsSection data={analytics} scope="platform" title="Platform listening analytics" />
+
+      <PushBroadcastCard />
 
       {/* Pending payout alert */}
       {pendingPayouts.length > 0 && (
