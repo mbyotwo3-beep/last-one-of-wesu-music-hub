@@ -115,6 +115,49 @@ async function runRecovery(
 }
 
 /**
+ * The healing decision + one silent attempt, shared by the route surface
+ * AND the root boundary. The root boundary used to draw the static fault
+ * screen for exactly the failures this heals — a lazy chunk (NowPlaying
+ * sheet on play/preview, a route chunk on back) dying after a deploy or
+ * on a weak link escapes every route errorComponent and lands at root,
+ * where "This page didn't load" replaced the whole app, player included.
+ */
+export function useErrorRecovery(error: unknown): {
+  healing: boolean;
+  recovery: RecoveryAction;
+} {
+  const router = useRouter();
+  const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+  const [healing, setHealing] = useState(false);
+  const recovery = useMemo(() => {
+    if (isOfflineTransportFailure(error)) return "none" as const;
+    return recoveryDecision({
+      error,
+      offline,
+      guard: loadRecoveryGuard(),
+      nowMs: Date.now(),
+    });
+  }, [error, offline]);
+
+  useEffect(() => {
+    if (recovery === "none") return;
+    void runRecovery(recovery, router, setHealing);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recovery]);
+
+  return { healing, recovery };
+}
+
+/** Healing line for the recovery in flight. */
+export function recoveryHealingLine(recovery: RecoveryAction): string {
+  return recovery === "reload"
+    ? "Updating Wesu+…"
+    : recovery === "reauth"
+      ? "Signing you back in…"
+      : "Reconnecting…";
+}
+
+/**
  * Shared route error surface for every route.
  *
  * One place decides whether a failure is a real fault or simply no connection,
@@ -141,37 +184,14 @@ export function RouteError({
     console.error("[route-error]", error);
   }
 
-  const offline = typeof navigator !== "undefined" && navigator.onLine === false;
-  const [healing, setHealing] = useState(false);
-  // Decided at mount from THIS error object. useMemo keeps the decision from
-  // being recomputed on parent re-renders while the effect below acts.
-  const recovery = useMemo(() => {
-    if (isOfflineTransportFailure(error)) return "none" as const;
-    return recoveryDecision({
-      error,
-      offline,
-      guard: loadRecoveryGuard(),
-      nowMs: Date.now(),
-    });
-  }, [error, offline]);
-
-  useEffect(() => {
-    if (recovery === "none") return;
-    void runRecovery(recovery, router, setHealing);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [recovery]);
+  const { healing, recovery } = useErrorRecovery(error);
 
   if (isOfflineTransportFailure(error)) {
     return <OfflineRouteNotice />;
   }
 
   if (healing) {
-    const line =
-      recovery === "reload"
-        ? "Updating Wesu+…"
-        : recovery === "reauth"
-          ? "Signing you back in…"
-          : "Reconnecting…";
+    const line = recoveryHealingLine(recovery);
     return (
       <div className="px-6 py-24 text-center max-w-md mx-auto" role="status">
         <Loader2

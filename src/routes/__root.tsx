@@ -9,7 +9,18 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { Suspense, lazy, useEffect, useState, type ComponentType, type ReactNode } from "react";
+import {
+  Component,
+  Suspense,
+  lazy,
+  useEffect,
+  useState,
+  type ComponentType,
+  type ReactNode,
+} from "react";
+import { Loader2 } from "lucide-react";
+import { recoveryHealingLine, useErrorRecovery } from "../components/RouteError";
+import { importWithRetry } from "../lib/lazy-retry";
 import { Toaster } from "@/components/ui/sonner";
 
 import appCss from "../styles.css?url";
@@ -58,17 +69,53 @@ import { FX_STALE_MS, getFxRate } from "../lib/fx.functions";
  * no hydration mismatch, and the fetch starts only when the gate opens.
  */
 const LazySidebar = lazy(() =>
-  import("../components/AppleMusicSidebar").then((m) => ({ default: m.AppleMusicSidebar })),
+  importWithRetry(() => import("../components/AppleMusicSidebar")).then((m) => ({ default: m.AppleMusicSidebar })),
 );
 const LazyNavbar = lazy(() =>
-  import("../components/Navbar").then((m) => ({ default: m.Navbar })),
+  importWithRetry(() => import("../components/Navbar")).then((m) => ({ default: m.Navbar })),
 );
 const LazyNowPlayingSheet = lazy(() =>
-  import("../components/mobile/NowPlayingSheet").then((m) => ({ default: m.NowPlayingSheet })),
+  importWithRetry(() => import("../components/mobile/NowPlayingSheet")).then((m) => ({ default: m.NowPlayingSheet })),
 );
 const LazyDeviceSetupNudge = lazy(() =>
-  import("../components/DeviceSetupNudge").then((m) => ({ default: m.DeviceSetupNudge })),
+  importWithRetry(() => import("../components/DeviceSetupNudge")).then((m) => ({ default: m.DeviceSetupNudge })),
 );
+
+/**
+ * A lazy chunk that fails (deploy skew, weak link) must never take the
+ * whole app to the root fault screen: play/preview opens the NowPlaying
+ * sheet chunk, and its import dying used to replace everything — player
+ * included — with "This page didn't load". Heal silently once via the
+ * shared recovery (stale chunk → one reload); if healing is not possible
+ * or already tried, render the layout fallback and keep the app alive.
+ */
+class LazyChunkBoundary extends Component<
+  { fallback: ReactNode; children: ReactNode },
+  { error: unknown }
+> {
+  state: { error: unknown } = { error: null };
+  static getDerivedStateFromError(error: unknown) {
+    return { error };
+  }
+  componentDidCatch(error: unknown) {
+    console.error("[lazy-chunk]", error);
+  }
+  render() {
+    if (this.state.error) return <LazyChunkHealer error={this.state.error} fallback={this.props.fallback} />;
+    return this.props.children;
+  }
+}
+
+function LazyChunkHealer({ error, fallback }: { error: unknown; fallback: ReactNode }) {
+  const { healing, recovery } = useErrorRecovery(error);
+  if (!healing) return <>{fallback}</>;
+  return (
+    <div className="px-6 py-10 text-center" role="status">
+      <Loader2 className="mx-auto size-6 animate-spin text-muted-foreground mb-3" aria-hidden="true" />
+      <p className="text-muted-foreground text-sm">{recoveryHealingLine(recovery)}</p>
+    </div>
+  );
+}
 
 /** Render `Component` only once `when` first becomes true (then keep it). */
 function GatedLazy({
@@ -86,9 +133,11 @@ function GatedLazy({
   }, [when]);
   if (!armed) return <>{fallback}</>;
   return (
-    <Suspense fallback={fallback}>
-      <Component />
-    </Suspense>
+    <LazyChunkBoundary fallback={fallback}>
+      <Suspense fallback={fallback}>
+        <Component />
+      </Suspense>
+    </LazyChunkBoundary>
   );
 }
 
@@ -183,9 +232,26 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
   console.error(error);
   const router = useRouter();
+  // Root catches what no route claimed — route-chunk import deaths on
+  // back navigation land here, bypassing every route errorComponent.
+  // Heal the known transient classes once (stale chunk → reload, auth →
+  // refresh, aborted/network → revalidate) before drawing the fault
+  // screen, exactly as RouteError does.
+  const { healing, recovery } = useErrorRecovery(error);
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
   }, [error]);
+
+  if (healing) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background px-4" role="status">
+        <div className="text-center">
+          <Loader2 className="mx-auto size-7 animate-spin text-muted-foreground mb-4" aria-hidden="true" />
+          <p className="text-muted-foreground text-sm">{recoveryHealingLine(recovery)}</p>
+        </div>
+      </div>
+    );
+  }
 
   // The root boundary catches failures no route claimed, so it is the LAST place
   // a connectivity error can surface. Without this, losing signal on an
