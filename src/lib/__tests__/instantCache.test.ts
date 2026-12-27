@@ -64,7 +64,7 @@ describe("browser + edge page cache", () => {
   const html = () => new Response("<html/>", { headers: { "content-type": "text/html" } });
   it("public catalogue pages get browser SWR + Vercel CDN headers", () => {
     const res = withPublicPageCache(new Request("https://www.wesuplus.com/browse"), html());
-    expect(res.headers.get("cache-control")).toBe("public, max-age=60, stale-while-revalidate=3600");
+    expect(res.headers.get("cache-control")).toBe("public, max-age=60, stale-while-revalidate=600");
     expect(res.headers.get("vercel-cdn-cache-control")).toContain("s-maxage=300");
     expect(res.headers.get("cdn-cache-control")).toContain("stale-while-revalidate=3600");
     expect(isPublicCacheablePage(new Request("https://www.wesuplus.com/albums/abc"), html())).toBe(true);
