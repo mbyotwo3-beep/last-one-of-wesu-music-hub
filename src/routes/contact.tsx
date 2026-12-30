@@ -1,11 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { canonicalLink } from "@/lib/seo";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Mail, MapPin, CheckCircle2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { submitSupportMessage, validateSupportMessage } from "@/lib/contact.functions";
+import { submitSupportMessage, validateSupportMessage, listMySupportMessages } from "@/lib/contact.functions";
+import { useQuery } from "@tanstack/react-query";
 import { friendlyError } from "@/lib/friendly-error";
+import { useAuth } from "@/hooks/use-auth";
+import { supabase } from "@/integrations/supabase/client";
 import { RouteError as SharedRouteError } from "@/components/RouteError";
 
 export const Route = createFileRoute("/contact")({
@@ -27,6 +30,14 @@ export const Route = createFileRoute("/contact")({
 
 function ContactPage() {
   const submitFn = useServerFn(submitSupportMessage);
+  const { user } = useAuth();
+  const listMineFn = useServerFn(listMySupportMessages);
+  const myTicketsQ = useQuery({
+    queryKey: ["my-support-tickets", user?.id],
+    queryFn: () => listMineFn(),
+    enabled: !!user,
+    retry: 1,
+  });
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [subject, setSubject] = useState("");
@@ -34,6 +45,11 @@ function ContactPage() {
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Signed in: replies go to the email used for the account.
+  useEffect(() => {
+    if (user?.email) setEmail((prev) => prev || user.email!);
+  }, [user?.email]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -46,7 +62,10 @@ function ContactPage() {
     setError(null);
     setSending(true);
     try {
-      await submitFn({ data: { name, email, subject, message } });
+      const { data: sess } = await supabase.auth.getSession();
+      await submitFn({
+        data: { name, email, subject, message, accessToken: sess.session?.access_token },
+      });
       setSent(true);
       toast.success("Message sent — our team will get back to you by email.");
     } catch (err) {
@@ -75,7 +94,7 @@ function ContactPage() {
                 <div>
                   <h3 className="font-semibold">Support inbox</h3>
                   <p className="text-muted-foreground text-sm">
-                    Messages go straight to our admin team — no mailbox needed. We reply by email,
+                    Messages go straight to our admin team. We reply to the email used for your account (cc support@wesuplus.com),
                     usually within 2 business days.
                   </p>
                 </div>
@@ -177,6 +196,45 @@ function ContactPage() {
             )}
           </div>
         </div>
+
+        {user && (myTicketsQ.data?.length ?? 0) > 0 && (
+          <div className="mt-16 max-w-3xl">
+            <h2 className="text-2xl font-bold mb-2">Your support queries</h2>
+            <p className="text-sm text-muted-foreground mb-6">
+              Admin replies appear here on your ticket and are also emailed to {user.email}.
+            </p>
+            <div className="space-y-4">
+              {(myTicketsQ.data ?? []).map((t: any) => (
+                <div key={t.id} className="bg-card border border-white/5 rounded-2xl p-5">
+                  <p className="font-semibold">
+                    {t.subject || "Support query"}{" "}
+                    <span className="ml-1 text-[11px] uppercase tracking-wide px-2 py-0.5 rounded-full bg-secondary text-muted-foreground">
+                      {t.status}
+                    </span>
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {new Date(t.created_at).toLocaleString()}
+                  </p>
+                  <p className="mt-3 text-sm whitespace-pre-wrap">{t.message}</p>
+                  {(t.replies ?? []).map((r: any) => (
+                    <div key={r.id} className="mt-3 rounded-xl bg-primary/5 border border-primary/15 p-3">
+                      <p className="text-[11px] text-muted-foreground">
+                        Wesu+ Support reply · {new Date(r.created_at).toLocaleString()} · emailed to{" "}
+                        {r.sent_to}
+                      </p>
+                      <p className="mt-1 text-sm whitespace-pre-wrap">{r.body}</p>
+                    </div>
+                  ))}
+                  {(t.replies ?? []).length === 0 && (
+                    <p className="mt-3 text-xs text-muted-foreground">
+                      No reply yet — we will email {user.email} when admin replies.
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

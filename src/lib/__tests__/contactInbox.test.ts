@@ -10,7 +10,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { validateSupportMessage } from "../contact.functions";
+import { validateSupportMessage, validateSupportReply, supportReplyRecipient, buildSupportReplyMailto, SUPPORT_EMAIL } from "../contact.functions";
 
 describe("validateSupportMessage", () => {
   it("accepts a complete message", () => {
@@ -48,5 +48,22 @@ describe("validateSupportMessage", () => {
         message: "hi",
       }),
     ).toBe("Subject is too long (max 120 characters)");
+  });
+});
+
+describe("admin support reply", () => {
+  it("replies to the account email, not the typed email", () => {
+    expect(supportReplyRecipient({ email: "typed@x.com", account_email: "Account@Example.com" })).toBe("account@example.com");
+    expect(supportReplyRecipient({ email: "Typed@x.com", account_email: null })).toBe("typed@x.com");
+  });
+  it("mailto goes to account email and cc's support", () => {
+    const url = buildSupportReplyMailto({ to: "a@example.com", subject: "Payment", body: "Fixed." });
+    expect(url.startsWith("mailto:a@example.com?")).toBe(true);
+    expect(decodeURIComponent(url)).toContain(`cc=${SUPPORT_EMAIL}`);
+    expect(decodeURIComponent(url.replace(/\+/g, " "))).toContain("subject=Re: Payment");
+  });
+  it("validates reply body", () => {
+    expect(validateSupportReply("  ")).toBeTruthy();
+    expect(validateSupportReply("Hello")).toBeNull();
   });
 });
