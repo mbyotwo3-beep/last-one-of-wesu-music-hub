@@ -47,6 +47,7 @@ import { Route as SearchRouteImport } from './routes/search'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SongsRouteImport } from './routes/songs'
 import { Route as SuperadminRouteImport } from './routes/superadmin'
+import { Route as SupportAdminRouteImport } from './routes/support-admin'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TermsArtistRouteImport } from './routes/terms-artist'
 import { Route as TermsListenerRouteImport } from './routes/terms-listener'
@@ -254,6 +255,11 @@ const SuperadminRoute = SuperadminRouteImport.update({
   path: '/superadmin',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SupportAdminRoute = SupportAdminRouteImport.update({
+  id: '/support-admin',
+  path: '/support-admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
@@ -374,6 +380,7 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/songs': typeof SongsRouteWithChildren
   '/superadmin': typeof SuperadminRoute
+  '/support-admin': typeof SupportAdminRoute
   '/terms': typeof TermsRoute
   '/terms-artist': typeof TermsArtistRoute
   '/terms-listener': typeof TermsListenerRoute
@@ -428,6 +435,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/songs': typeof SongsRouteWithChildren
   '/superadmin': typeof SuperadminRoute
+  '/support-admin': typeof SupportAdminRoute
   '/terms': typeof TermsRoute
   '/terms-artist': typeof TermsArtistRoute
   '/terms-listener': typeof TermsListenerRoute
@@ -485,6 +493,7 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/songs': typeof SongsRouteWithChildren
   '/superadmin': typeof SuperadminRoute
+  '/support-admin': typeof SupportAdminRoute
   '/terms': typeof TermsRoute
   '/terms-artist': typeof TermsArtistRoute
   '/terms-listener': typeof TermsListenerRoute
@@ -543,6 +552,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/songs'
     | '/superadmin'
+    | '/support-admin'
     | '/terms'
     | '/terms-artist'
     | '/terms-listener'
@@ -597,6 +607,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/songs'
     | '/superadmin'
+    | '/support-admin'
     | '/terms'
     | '/terms-artist'
     | '/terms-listener'
@@ -653,6 +664,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/songs'
     | '/superadmin'
+    | '/support-admin'
     | '/terms'
     | '/terms-artist'
     | '/terms-listener'
@@ -710,6 +722,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SongsRoute: typeof SongsRouteWithChildren
   SuperadminRoute: typeof SuperadminRoute
+  SupportAdminRoute: typeof SupportAdminRoute
   TermsRoute: typeof TermsRoute
   TermsArtistRoute: typeof TermsArtistRoute
   TermsListenerRoute: typeof TermsListenerRoute
@@ -989,6 +1002,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SuperadminRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/support-admin': {
+      id: '/support-admin'
+      path: '/support-admin'
+      fullPath: '/support-admin'
+      preLoaderRoute: typeof SupportAdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/terms': {
       id: '/terms'
       path: '/terms'
@@ -1204,6 +1224,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SongsRoute: SongsRouteWithChildren,
   SuperadminRoute: SuperadminRoute,
+  SupportAdminRoute: SupportAdminRoute,
   TermsRoute: TermsRoute,
   TermsArtistRoute: TermsArtistRoute,
   TermsListenerRoute: TermsListenerRoute,

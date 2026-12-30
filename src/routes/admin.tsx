@@ -73,7 +73,7 @@ import {
 import { markTransactionPaid } from "@/lib/superadmin.functions";
 import { useUserRoles } from "@/hooks/use-roles";
 import { deleteAlbum } from "@/lib/artist.functions";
-import { listSupportMessages, resolveSupportMessage, replySupportMessage, SUPPORT_EMAIL } from "@/lib/contact.functions";
+import { listSupportMessages, resolveSupportMessage } from "@/lib/contact.functions";
 import { getPlatformAnalytics } from "@/lib/analytics.functions";
 import { getVerificationConfig } from "@/lib/pricing.functions";
 import { CarouselBuilder } from "@/components/CarouselBuilder";
@@ -2851,29 +2851,12 @@ function SupportMod() {
   const qc = useQueryClient();
   const listFn = useServerFn(listSupportMessages);
   const resolveFn = useServerFn(resolveSupportMessage);
-  const replyFn = useServerFn(replySupportMessage);
   const [filter, setFilter] = useState<"open" | "all">("open");
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["support-messages"],
     queryFn: () => listFn(),
     retry: 1,
-  });
-
-  const replyM = useMutation({
-    mutationFn: (v: { id: string; body: string }) => replyFn({ data: v }),
-    onSuccess: (r: any, v) => {
-      qc.invalidateQueries({ queryKey: ["support-messages"] });
-      setDrafts((d) => ({ ...d, [v.id]: "" }));
-      if (r.emailStatus === "sent") {
-        toast.success(`Reply sent to ${r.to} (cc ${r.cc}).`);
-      } else {
-        toast.success(`Reply saved — opening your mail app to send to ${r.to} (cc ${r.cc}).`);
-        if (r.mailto) window.location.href = r.mailto;
-      }
-    },
-    onError: (e: Error) => toast.error(e.message),
   });
 
   const m = useMutation({
@@ -2901,7 +2884,7 @@ function SupportMod() {
         <div>
           <h2 className="text-lg font-semibold">Support inbox</h2>
           <p className="text-sm text-muted-foreground">
-            Reply goes to the email used for their account, cc {SUPPORT_EMAIL}. Then mark resolved.
+            Messages from the contact page. Reply by email, then mark resolved.
           </p>
         </div>
         <div className="flex gap-2">
@@ -2958,31 +2941,6 @@ function SupportMod() {
                 )}
               </div>
               <p className="mt-3 text-sm whitespace-pre-wrap">{msg.message}</p>
-              {(msg.replies ?? []).map((r: any) => (
-                <div key={r.id} className="mt-3 rounded-xl bg-primary/5 border border-primary/15 p-3">
-                  <p className="text-[11px] text-muted-foreground">
-                    Admin reply → {r.sent_to} · cc {r.cc} · reply-to {r.reply_to} · {r.email_status} ·{" "}
-                    {new Date(r.created_at).toLocaleString()}
-                  </p>
-                  <p className="mt-1 text-sm whitespace-pre-wrap">{r.body}</p>
-                </div>
-              ))}
-              <div className="mt-3 space-y-2">
-                <textarea
-                  rows={3}
-                  value={drafts[msg.id] ?? ""}
-                  onChange={(e) => setDrafts((d) => ({ ...d, [msg.id]: e.target.value }))}
-                  placeholder={`Reply to ${msg.account_email || msg.email} (cc ${SUPPORT_EMAIL})…`}
-                  className="w-full bg-secondary/50 border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-primary/50 text-foreground resize-none"
-                />
-                <button
-                  onClick={() => replyM.mutate({ id: msg.id, body: drafts[msg.id] ?? "" })}
-                  disabled={replyM.isPending || !(drafts[msg.id] ?? "").trim()}
-                  className="text-xs px-3 py-1.5 rounded-full bg-primary text-obsidian font-semibold hover:brightness-110 disabled:opacity-50"
-                >
-                  {replyM.isPending ? "Sending…" : `Send reply to ${msg.account_email || msg.email}`}
-                </button>
-              </div>
             </div>
           ))}
         </div>
