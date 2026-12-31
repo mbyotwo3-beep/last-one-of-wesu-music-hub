@@ -614,6 +614,9 @@ function RootComponent() {
   // (Toast placement is the one exception — it needs a JS media query because
   // Sonner takes a `position` prop, not a class.)
   const isPhone = useIsPhone();
+  // Wesu Artists app shell: artists/labels only, no listener chrome.
+  // Isolated to this route so the live listener site/app is unchanged.
+  const isArtistsApp = fullPath.startsWith("/wesu-artists");
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
@@ -627,7 +630,7 @@ function RootComponent() {
           Skip to content
         </a>
         <div className="flex min-h-screen">
-          <div className="hidden lg:block shrink-0">
+          {!isArtistsApp && (<div className="hidden lg:block shrink-0">
             <GatedLazy
               when={!isPhone}
               component={LazySidebar}
@@ -638,9 +641,9 @@ function RootComponent() {
                 />
               }
             />
-          </div>
+          </div>)}
           <div className="flex-1 flex flex-col min-w-0">
-            <div className="hidden lg:block">
+            {!isArtistsApp && (<div className="hidden lg:block">
               <GatedLazy
                 when={!isPhone}
                 component={LazyNavbar}
@@ -651,9 +654,9 @@ function RootComponent() {
                   />
                 }
               />
-            </div>
+            </div>)}
             {/* Mobile top bar — CSS-only, never unmounts Outlet */}
-            <header className="lg:hidden fixed top-0 inset-x-0 z-40 flex items-center justify-between px-4 h-[calc(var(--safe-area-inset-top,env(safe-area-inset-top))+3rem)] pt-[var(--safe-area-inset-top,env(safe-area-inset-top))] bg-background/95 backdrop-blur border-b border-border">
+            {!isArtistsApp && (<header className="lg:hidden fixed top-0 inset-x-0 z-40 flex items-center justify-between px-4 h-[calc(var(--safe-area-inset-top,env(safe-area-inset-top))+3rem)] pt-[var(--safe-area-inset-top,env(safe-area-inset-top))] bg-background/95 backdrop-blur border-b border-border">
               <Link to="/" aria-label="Wesu+ home" className="flex items-center gap-2">
 <img src="/images/wesu-logo-256.png" alt="" width={98} height={40} decoding="async" className="h-8 w-auto" />
               </Link>
@@ -663,11 +666,11 @@ function RootComponent() {
                 <OfflineChip />
                 <ThemeToggle />
               </div>
-            </header>
+            </header>)}
             <main
               id="main-content"
               tabIndex={-1}
-              className={`flex-1 outline-none pt-[calc(var(--safe-area-inset-top,env(safe-area-inset-top))+3rem)] lg:pt-0 lg:pb-0 ${hasTrack ? "pb-[calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom))+7.5rem)]" : "pb-[calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom))+4rem)]"}`}
+              className={isArtistsApp ? "flex-1 outline-none" : `flex-1 outline-none pt-[calc(var(--safe-area-inset-top,env(safe-area-inset-top))+3rem)] lg:pt-0 lg:pb-0 ${hasTrack ? "pb-[calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom))+7.5rem)]" : "pb-[calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom))+4rem)]"}`}
             >
               <OfflineLifecycle />
               <Outlet />
@@ -676,15 +679,15 @@ function RootComponent() {
                 breakpoints (CSS-hidden on mobile) so playback + queue survive
                 resize/rotate. Mobile MiniPlayer/Sheet are UI-only and share
                 the same window.__wesuAudio singleton. */}
-            <div className="hidden lg:block">
+            {!isArtistsApp && (<div className="hidden lg:block">
               <PlayerBar />
-            </div>
+            </div>)}
             {/* Mobile UI — CSS-only, never unmounts Outlet */}
-            <div className="lg:hidden">
+            {!isArtistsApp && (<div className="lg:hidden">
               <MiniPlayer />
               <GatedLazy when={nowPlayingOpen || sheetWarm} component={LazyNowPlayingSheet} />
               <BottomTabBar />
-            </div>
+            </div>)}
           </div>
         </div>
         {/* Bottom-centre on phones: at top-right a ~356px toast covered the

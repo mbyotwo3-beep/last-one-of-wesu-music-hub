@@ -51,6 +51,7 @@ import { Route as SupportAdminRouteImport } from './routes/support-admin'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TermsArtistRouteImport } from './routes/terms-artist'
 import { Route as TermsListenerRouteImport } from './routes/terms-listener'
+import { Route as WesuArtistsRouteImport } from './routes/wesu-artists'
 import { Route as AlbumsIndexRouteImport } from './routes/albums.index'
 import { Route as AlbumsIdRouteImport } from './routes/albums.$id'
 import { Route as ArtistsIndexRouteImport } from './routes/artists.index'
@@ -275,6 +276,11 @@ const TermsListenerRoute = TermsListenerRouteImport.update({
   path: '/terms-listener',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WesuArtistsRoute = WesuArtistsRouteImport.update({
+  id: '/wesu-artists',
+  path: '/wesu-artists',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AlbumsIndexRoute = AlbumsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -384,6 +390,7 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/terms-artist': typeof TermsArtistRoute
   '/terms-listener': typeof TermsListenerRoute
+  '/wesu-artists': typeof WesuArtistsRoute
   '/albums/$id': typeof AlbumsIdRouteWithChildren
   '/artists/$id': typeof ArtistsIdRoute
   '/checkout/success': typeof CheckoutSuccessRoute
@@ -439,6 +446,7 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/terms-artist': typeof TermsArtistRoute
   '/terms-listener': typeof TermsListenerRoute
+  '/wesu-artists': typeof WesuArtistsRoute
   '/albums/$id': typeof AlbumsIdRouteWithChildren
   '/artists/$id': typeof ArtistsIdRoute
   '/checkout/success': typeof CheckoutSuccessRoute
@@ -497,6 +505,7 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/terms-artist': typeof TermsArtistRoute
   '/terms-listener': typeof TermsListenerRoute
+  '/wesu-artists': typeof WesuArtistsRoute
   '/albums/$id': typeof AlbumsIdRouteWithChildren
   '/artists/$id': typeof ArtistsIdRoute
   '/checkout/success': typeof CheckoutSuccessRoute
@@ -556,6 +565,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/terms-artist'
     | '/terms-listener'
+    | '/wesu-artists'
     | '/albums/$id'
     | '/artists/$id'
     | '/checkout/success'
@@ -611,6 +621,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/terms-artist'
     | '/terms-listener'
+    | '/wesu-artists'
     | '/albums/$id'
     | '/artists/$id'
     | '/checkout/success'
@@ -668,6 +679,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/terms-artist'
     | '/terms-listener'
+    | '/wesu-artists'
     | '/albums/$id'
     | '/artists/$id'
     | '/checkout/success'
@@ -726,6 +738,7 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   TermsArtistRoute: typeof TermsArtistRoute
   TermsListenerRoute: typeof TermsListenerRoute
+  WesuArtistsRoute: typeof WesuArtistsRoute
   ArtistsIdRoute: typeof ArtistsIdRoute
   LabelsSlugRoute: typeof LabelsSlugRoute
   ArtistsIndexRoute: typeof ArtistsIndexRoute
@@ -1030,6 +1043,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TermsListenerRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/wesu-artists': {
+      id: '/wesu-artists'
+      path: '/wesu-artists'
+      fullPath: '/wesu-artists'
+      preLoaderRoute: typeof WesuArtistsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/albums/': {
       id: '/albums/'
       path: '/'
@@ -1228,6 +1248,7 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   TermsArtistRoute: TermsArtistRoute,
   TermsListenerRoute: TermsListenerRoute,
+  WesuArtistsRoute: WesuArtistsRoute,
   ArtistsIdRoute: ArtistsIdRoute,
   LabelsSlugRoute: LabelsSlugRoute,
   ArtistsIndexRoute: ArtistsIndexRoute,
