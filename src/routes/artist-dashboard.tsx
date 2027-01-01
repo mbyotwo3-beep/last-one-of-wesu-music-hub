@@ -54,6 +54,7 @@ export const Route = createFileRoute("/artist-dashboard")({
 
 function ArtistDashboardPage() {
   const { user, loading } = useAuth();
+  const { isArtist } = useUserRoles();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const fetchOverview = useServerFn(getMyArtistOverview);
@@ -186,8 +187,9 @@ function ArtistDashboardPage() {
         <Music className="size-12 mx-auto mb-4 text-muted-foreground" />
         <h1 className="text-2xl font-bold mb-2">You're not an artist yet</h1>
         <p className="text-muted-foreground mb-6">
-          You have the artist role but no artist profile. Apply for an artist account to start
-          uploading music.
+          {isArtist
+            ? "You have the artist role but no artist profile. Apply for an artist account to start uploading music."
+            : "Your account is not an artist account yet. Apply for an artist account to start uploading music."}
         </p>
         <Link
           to="/become-artist"

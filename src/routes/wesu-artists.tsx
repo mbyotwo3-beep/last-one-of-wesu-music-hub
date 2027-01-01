@@ -17,9 +17,9 @@ export const Route = createFileRoute("/wesu-artists")({
 
 const card =
   "flex items-start gap-3 rounded-2xl border border-border bg-card p-4 text-left transition hover:border-primary/50";
-function Card({ to, icon: Icon, title, body }: any) {
+function Card({ to, search, icon: Icon, title, body }: any) {
   return (
-    <Link to={to} className={card}>
+    <Link to={to} search={search} className={card}>
       <Icon className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
       <span>
         <span className="block font-semibold">{title}</span>
@@ -45,7 +45,7 @@ function Page() {
         <p className="mt-8 text-muted-foreground">Loading your account…</p>
       ) : !user ? (
         <div className="mt-8 grid gap-3 sm:grid-cols-2">
-          <Card to="/auth" icon={LogIn} title="Sign in" body="Artists and labels sign in with their Wesu account." />
+          <Card to="/auth" search={{ redirect: "/wesu-artists" }} icon={LogIn} title="Sign in" body="Artists and labels sign in with their Wesu account." />
           <Card to="/become-artist" icon={Mic2} title="Apply as an artist" body="Start selling your music on Wesu." />
           <Card to="/apply-label" icon={Building2} title="Apply as a label" body="Manage your roster, releases and payouts." />
         </div>

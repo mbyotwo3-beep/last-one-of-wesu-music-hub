@@ -615,8 +615,43 @@ function RootComponent() {
   // Sonner takes a `position` prop, not a class.)
   const isPhone = useIsPhone();
   // Wesu Artists app shell: artists/labels only, no listener chrome.
-  // Isolated to this route so the live listener site/app is unchanged.
-  const isArtistsApp = fullPath.startsWith("/wesu-artists");
+  // The shell deep-links to the existing artist/label surfaces, so the
+  // artists-app context must follow the user there (and to sign-in/apply)
+  // for the rest of the session — otherwise the listener tab bar/player
+  // reappear inside the artists-only app and offer an escape into listener
+  // features. Entering /wesu-artists sets the flag; ordinary listener
+  // routes are never affected, so the live listener site/app is unchanged.
+  const pathname = fullPath.split("?")[0];
+  const [artistsAppSession, setArtistsAppSession] = useState(() => {
+    try {
+      return sessionStorage.getItem("wesu_artists_app") === "1";
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    if (pathname.startsWith("/wesu-artists")) {
+      try {
+        sessionStorage.setItem("wesu_artists_app", "1");
+      } catch {
+        /* private mode: shell route itself still hides chrome */
+      }
+      setArtistsAppSession(true);
+    }
+  }, [pathname]);
+  const ARTISTS_APP_ROUTES = [
+    "/auth",
+    "/become-artist",
+    "/apply-label",
+    "/terms-artist",
+    "/artist-studio",
+    "/artist-dashboard",
+    "/artist-profile-edit",
+    "/label-dashboard",
+  ];
+  const isArtistsApp =
+    pathname.startsWith("/wesu-artists") ||
+    (artistsAppSession && ARTISTS_APP_ROUTES.includes(pathname));
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
@@ -670,7 +705,7 @@ function RootComponent() {
             <main
               id="main-content"
               tabIndex={-1}
-              className={isArtistsApp ? "flex-1 outline-none" : `flex-1 outline-none pt-[calc(var(--safe-area-inset-top,env(safe-area-inset-top))+3rem)] lg:pt-0 lg:pb-0 ${hasTrack ? "pb-[calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom))+7.5rem)]" : "pb-[calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom))+4rem)]"}`}
+              className={isArtistsApp ? "flex-1 outline-none pt-[var(--safe-area-inset-top,env(safe-area-inset-top))]" : `flex-1 outline-none pt-[calc(var(--safe-area-inset-top,env(safe-area-inset-top))+3rem)] lg:pt-0 lg:pb-0 ${hasTrack ? "pb-[calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom))+7.5rem)]" : "pb-[calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom))+4rem)]"}`}
             >
               <OfflineLifecycle />
               <Outlet />
