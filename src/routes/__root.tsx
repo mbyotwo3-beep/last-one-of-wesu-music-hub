@@ -643,18 +643,20 @@ function RootComponent() {
       setArtistsAppSession(true);
     }
   }, [pathname]);
-  const ARTISTS_APP_ROUTES = [
-    "/auth",
-    "/become-artist",
-    "/apply-label",
-    "/terms-artist",
+  // Artist/label surfaces are never listener surfaces: no listener tab
+  // bar/player there for anyone, however they arrived (shell, deep link,
+  // or native relaunch restoring the last route).
+  const ARTIST_LABEL_ROUTES = [
     "/artist-studio",
     "/artist-dashboard",
     "/artist-profile-edit",
     "/label-dashboard",
   ];
+  // Shared routes hide listener chrome only in artists-app context.
+  const ARTISTS_APP_ROUTES = ["/auth", "/become-artist", "/apply-label", "/terms-artist"];
   const isArtistsApp =
     pathname.startsWith("/wesu-artists") ||
+    ARTIST_LABEL_ROUTES.includes(pathname) ||
     (artistsAppSession && ARTISTS_APP_ROUTES.includes(pathname));
   return (
     <QueryClientProvider client={queryClient}>
