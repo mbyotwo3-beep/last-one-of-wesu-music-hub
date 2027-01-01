@@ -622,13 +622,17 @@ function RootComponent() {
   // features. Entering /wesu-artists sets the flag; ordinary listener
   // routes are never affected, so the live listener site/app is unchanged.
   const pathname = fullPath.split("?")[0];
-  const [artistsAppSession, setArtistsAppSession] = useState(() => {
+  // Start false so first client render matches SSR (reading sessionStorage
+  // in the initializer caused React hydration error #418); the effect
+  // below restores the flag immediately after mount.
+  const [artistsAppSession, setArtistsAppSession] = useState(false);
+  useEffect(() => {
     try {
-      return sessionStorage.getItem("wesu_artists_app") === "1";
+      if (sessionStorage.getItem("wesu_artists_app") === "1") setArtistsAppSession(true);
     } catch {
-      return false;
+      /* private mode */
     }
-  });
+  }, []);
   useEffect(() => {
     if (pathname.startsWith("/wesu-artists")) {
       try {
