@@ -4,6 +4,7 @@ import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Mail, ArrowRight, Music } from "lucide-react";
 import { useIsNative } from "@/hooks/use-platform";
+import { isArtistsAppSession, nativeAuthCallback } from "@/lib/google-auth";
 import { routeErrorComponent } from "@/components/RouteError";
 import { friendlyError } from "@/lib/friendly-error";
 
@@ -41,7 +42,7 @@ function ForgotPasswordPage() {
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(addr, {
         redirectTo: isNative
-          ? "com.wesu.music://login-callback?type=recovery"
+          ? `${nativeAuthCallback(isArtistsAppSession())}?type=recovery`
           : window.location.hostname.endsWith("wesuplus.com")
             ? `${window.location.origin}/reset-password`
             : "https://wesuplus.com/reset-password",

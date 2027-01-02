@@ -4,12 +4,21 @@ import {
   googleRedirectTo,
   googleTermsGate,
   GOOGLE_TERMS_PROMPT,
+  ARTISTS_NATIVE_AUTH_CALLBACK,
   NATIVE_AUTH_CALLBACK,
+  nativeAuthCallback,
 } from "../google-auth";
 
 describe("googleRedirectTo", () => {
   it("native returns via the app deep link", () => {
     expect(googleRedirectTo(true, "https://www.wesuplus.com", {})).toBe(NATIVE_AUTH_CALLBACK);
+  });
+  it("native Wesu Artists returns via the artists deep link, not Wesu+", () => {
+    expect(googleRedirectTo(true, "https://www.wesuplus.com", {}, true)).toBe(
+      ARTISTS_NATIVE_AUTH_CALLBACK,
+    );
+    expect(nativeAuthCallback(true)).toBe("com.wesu.artists://login-callback");
+    expect(nativeAuthCallback(false)).toBe(NATIVE_AUTH_CALLBACK);
   });
   it("web returns to /auth carrying the pending intent", () => {
     const url = new URL(

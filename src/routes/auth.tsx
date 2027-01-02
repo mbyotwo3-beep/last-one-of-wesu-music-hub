@@ -3,7 +3,13 @@ import { NOINDEX_META } from "@/lib/seo";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
-import { friendlyGoogleError, googleRedirectTo, googleTermsGate } from "@/lib/google-auth";
+import {
+  friendlyGoogleError,
+  googleRedirectTo,
+  googleTermsGate,
+  isArtistsAppSession,
+  nativeAuthCallback,
+} from "@/lib/google-auth";
 import { Music, Mail, Lock, User, ArrowRight, Eye, EyeOff } from "lucide-react";
 import { toggleFollow } from "@/lib/follow.functions";
 import { saveTrack, unsaveTrack } from "@/lib/saved-tracks.functions";
@@ -228,7 +234,7 @@ function AuthPage() {
             // logged out. The deep-link handler exchanges the code and
             // fires wesu:signed-in, which replays the stashed intent.
             emailRedirectTo: isNative
-              ? "com.wesu.music://login-callback"
+              ? nativeAuthCallback(isArtistsAppSession())
               : // Back to /auth, not straight to the destination: the confirm
                 // link is a fresh page load, and only /auth's mount effect
                 // replays the stashed intent (like/follow/save). Sending them
@@ -553,14 +559,19 @@ function AuthPage() {
                   const { data, error } = await supabase.auth.signInWithOAuth({
                     provider: "google",
                     options: {
-                      redirectTo: googleRedirectTo(isNative, window.location.origin, {
-                        redirect: safeRedirect,
-                        action,
-                        artistId,
-                        itemId,
-                        itemType,
-                        invite,
-                      }),
+                      redirectTo: googleRedirectTo(
+                        isNative,
+                        window.location.origin,
+                        {
+                          redirect: safeRedirect,
+                          action,
+                          artistId,
+                          itemId,
+                          itemType,
+                          invite,
+                        },
+                        isArtistsAppSession(),
+                      ),
                       skipBrowserRedirect: isNative,
                     },
                   });

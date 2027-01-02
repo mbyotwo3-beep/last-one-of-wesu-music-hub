@@ -14,6 +14,21 @@
  * auth-deep-link handler exchanges for a session.
  */
 export const NATIVE_AUTH_CALLBACK = "com.wesu.music://login-callback";
+export const ARTISTS_NATIVE_AUTH_CALLBACK = "com.wesu.artists://login-callback";
+
+/** True when this session entered through the Wesu Artists shell. */
+export function isArtistsAppSession(): boolean {
+  try {
+    return sessionStorage.getItem("wesu_artists_app") === "1";
+  } catch {
+    return false;
+  }
+}
+
+/** Deep link that returns auth to the app the user actually opened. */
+export function nativeAuthCallback(isArtistsApp = false): string {
+  return isArtistsApp ? ARTISTS_NATIVE_AUTH_CALLBACK : NATIVE_AUTH_CALLBACK;
+}
 
 export interface GoogleIntent {
   redirect?: string;
@@ -24,8 +39,13 @@ export interface GoogleIntent {
   invite?: string;
 }
 
-export function googleRedirectTo(isNative: boolean, origin: string, intent: GoogleIntent): string {
-  if (isNative) return NATIVE_AUTH_CALLBACK;
+export function googleRedirectTo(
+  isNative: boolean,
+  origin: string,
+  intent: GoogleIntent,
+  isArtistsApp = false,
+): string {
+  if (isNative) return nativeAuthCallback(isArtistsApp);
   const returnTo = new URL("/auth", origin);
   if (intent.redirect) returnTo.searchParams.set("redirect", intent.redirect);
   if (intent.action) returnTo.searchParams.set("action", intent.action);
